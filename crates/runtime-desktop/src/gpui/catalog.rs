@@ -37,11 +37,10 @@ pub(super) fn render_tab(
    ui: &UiState,
    search: Option<crate::modal::PageField>,
 ) -> RawDiv {
-   const GROUPS: [Option<CatalogGroup>; 4] = [
+   const GROUPS: [Option<CatalogGroup>; 3] = [
       None,
       Some(CatalogGroup::Desktop),
       Some(CatalogGroup::Partial),
-      Some(CatalogGroup::Other),
    ];
    let dropdown = super::page::Dropdown {
       label:   CatalogGroup::label(ui.catalog_filter),
@@ -101,7 +100,9 @@ pub(super) fn render_tab(
    let sources = repos::sources();
    let cards = items
       .filter(|item| {
-         ui.catalog_filter
+         // Plugins this platform cannot run are left out entirely.
+         CatalogGroup::of(item) != CatalogGroup::Other
+            && ui.catalog_filter
             .is_none_or(|group| CatalogGroup::of(item) == group)
             && matches_query(&item.name, Some(&item.description), &query)
       })
@@ -135,7 +136,7 @@ fn official_items(b: &Builder, root: RawDiv) -> (RawDiv, Vec<Listed>) {
             message,
             b.text_block(
                "Fetching catalog...",
-               "Loading official plugins from assets.ivycord.invalid.",
+               "Loading official Ivycord plugins.",
             ),
          );
          (b.push_div(root, message), Vec::new())

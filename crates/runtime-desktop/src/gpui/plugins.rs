@@ -48,25 +48,18 @@ pub(super) fn render_tab(
       PluginFilter::Enabled,
       PluginFilter::Disabled,
    ];
-   let dropdown = super::page::Dropdown {
-      label:   ui.filter.label(),
-      open:    ui.filter_open,
-      toggle:  Action::ToggleFilterMenu,
-      options: FILTERS
-         .into_iter()
-         .map(|filter| {
-            (
-               filter.label(),
-               filter == ui.filter,
-               Action::SetFilter(filter),
-            )
-         })
-         .collect(),
-   };
-   let (root, query) = super::page::toolbar(b, root, search, &dropdown, toolbar_actions(b));
+   let shown: Vec<&PluginInfo> = plugins.iter().filter(|plugin| usable(plugin)).collect();
+   let tabs: Vec<(String, bool, Action)> = FILTERS
+      .into_iter()
+      .map(|filter| {
+         let count = shown.iter().filter(|plugin| filter.keeps(plugin)).count();
+         (format!("{} ({count})", filter.label()), filter == ui.filter, Action::SetFilter(filter))
+      })
+      .collect();
+   let (root, query) = super::page::tab_toolbar(b, root, search, &tabs, toolbar_actions(b));
 
-   let cards = plugins
-      .iter()
+   let cards = shown
+      .into_iter()
       .filter(|plugin| {
          ui.filter.keeps(plugin)
             && matches_query(&plugin.name, plugin.header.description.as_deref(), &query)
@@ -78,7 +71,17 @@ pub(super) fn render_tab(
    } else {
       "No plugins match the current filters."
    };
-   b.push_div(root, grid(b, "Plugins", cards, empty))
+   b.push_div(root, grid_cols(b, "Plugins", cards, empty, 3))
+}
+
+/// Whether a plugin belongs in the list: this platform runs it and this
+/// Discord build has what it hooks. The rest come back once a build fits.
+fn usable(plugin: &PluginInfo) -> bool {
+   DesktopCompat::of(&plugin.name, &plugin.header.platform) != DesktopCompat::Unsupported
+      && !plugin
+         .state
+         .error()
+         .is_some_and(|err| err.contains("not-found-in-this-build"))
 }
 
 /// Shows Ivycord's plugins folder in the file manager. The opener waits for
@@ -141,9 +144,22 @@ fn toolbar_actions(b: &Builder) -> RawDiv {
 /// HSLA red for a plugin whose patch this Discord build lacks.
 const BROKEN: [f32; 4] = [0.0, 0.85, 0.68, 1.0];
 
-/// A plugin's card: its name, description and desktop support on the left,
-/// the gear or info icon and its switch on the right.
+/// Nightcord's plugin glyph, drawn before every card's name.
+const PUZZLE_SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path \
+                          d=\"M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 \
+                          3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 \
+                          2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 \
+                          2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 \
+                          2.5-2.5S21.88 11 20.5 11z\"/></svg>";
+
+/// A plugin's card laid out like Nightcord's: icon and name on top, the
+/// description under them, then the info and settings buttons on the left
+/// and the switch on the right of the bottom row.
 fn card(b: &Builder, plugin: &PluginInfo) -> RawDiv {
+   const ALIGN_CENTER: u8 = 4;
+   // Space-between pins the bottom row to the foot of a card stretched to
+   // its row's tallest, as Nightcord's flex: 1 note does.
+   const JUSTIFY_SPACE_BETWEEN: u8 = 6;
    let mut desc = plugin.header.description.clone().unwrap_or_default();
    // The modal shows the whole error; a stack trace would stretch the card.
    if let Some(err) = plugin.state.error().and_then(|err| err.lines().next()) {
@@ -153,27 +169,54 @@ fn card(b: &Builder, plugin: &PluginInfo) -> RawDiv {
       desc.push_str("Error: ");
       desc.push_str(err);
    }
+
+   let mut top = b.h_row(12.0, false);
+   if let (Some(svgs), Some(path)) = (super::SVG.get(), crate::icons::register(PUZZLE_SVG)) {
+      let mut icon_box = b.raw_div();
+      b.style_div(&mut icon_box, |s| {
+         s.length(s.at.size[0], gpui_px(20.0));
+         s.length(s.at.size[1], gpui_px(20.0));
+         s.float(s.at.flex_shrink, 0.0);
+         s.set(s.at.align_items, ALIGN_CENTER);
+      });
+      let mut icon = super::svg_icon(b, svgs, path, gpui_px(18.0), b.theme.muted);
+      b.push_any(&mut icon_box, &mut icon);
+      top = b.push_div(top, icon_box);
+   }
+   match b.text_line_weighted(&plugin.name, b.theme.text, 15.0, Some(700.0)) {
+      Some(name) => top = b.push_div(top, name),
+      None => top = b.push_div(top, b.text_block(&plugin.name, "")),
+   }
+
+   let mut note = b
+      .text_line(&desc, b.theme.muted, 13.0)
+      .unwrap_or_else(|| b.text_block("", &desc));
+   b.style_div(&mut note, |s| s.pad_xy(0.0, 12.0));
+
+   let mut actions = b.h_row(8.0, false);
    let broken = plugin.state.is_on() && !crate::holds::missing(&plugin.name).is_empty();
    let badge = if broken {
-      b.chip("Broken on this Discord build", BROKEN, 0.14)
+      b.chip("Broken on this build", BROKEN, 0.14)
    } else {
       b.compat_badge(DesktopCompat::of(&plugin.name, &plugin.header.platform))
    };
-   let text = card_text(b, &plugin.name, &desc, badge);
-
-   let mut controls = b.h_row(8.0, false);
-   let (svg, fallback) = if plugin.settings.is_empty() {
-      (INFO_SVG, "i")
-   } else {
-      (GEAR_SVG, "\u{2699}")
-   };
-   if let Some(icon) = b.icon_button(svg, fallback, Action::OpenPlugin(plugin.name.clone())) {
-      controls = b.push_div(controls, icon);
+   if let Some(badge) = badge {
+      actions = b.push_div(actions, badge);
    }
-   // A plugin this platform cannot run has nothing to switch.
+   if let Some(info) = b.icon_button(INFO_SVG, "i", Action::OpenPlugin(plugin.name.clone())) {
+      actions = b.push_div(actions, info);
+   }
+   if !plugin.settings.is_empty()
+      && let Some(gear) = b.icon_button(GEAR_SVG, "\u{2699}", Action::OpenPlugin(plugin.name.clone()))
+   {
+      actions = b.push_div(actions, gear);
+   }
+   let mut bottom = b.h_row(8.0, true);
+   b.style_div(&mut bottom, |s| s.length(s.at.size[0], super::W_FULL));
+   bottom = b.push_div(bottom, actions);
    if plugin.state.supported() {
-      controls = b.push_div(
-         controls,
+      bottom = b.push_div(
+         bottom,
          b.switch_row(
             &format!("ivycord-plugin-{}", plugin.name),
             "",
@@ -183,7 +226,21 @@ fn card(b: &Builder, plugin: &PluginInfo) -> RawDiv {
          ),
       );
    }
-   frame(b, text, controls)
+
+   let mut card = b.v_stack(0.0);
+   b.style_div(&mut card, |s| {
+      s.set(s.at.justify_content, JUSTIFY_SPACE_BETWEEN);
+      s.lengths(&s.at.border_widths, gpui_px(1.0));
+      s.lengths(&s.at.corner_radii, gpui_px(8.0));
+      s.lengths(&s.at.padding, gpui_px(12.0));
+      s.hsla(s.at.border_color, Theme::alpha(b.theme.border, 0.24));
+      s.solid_background(Theme::alpha(b.theme.text, 0.03));
+      s.length(s.at.size[0], fraction(1.0 / 3.0));
+      s.length(s.at.min_size[0], gpui_px(0.0));
+   });
+   card = b.push_div(card, top);
+   card = b.push_div(card, note);
+   b.push_div(card, bottom)
 }
 
 /// A card's name over its description, with `badge` under them.
@@ -210,6 +267,17 @@ pub(super) fn card_text(b: &Builder, name: &str, desc: &str, badge: Option<RawDi
 /// `title` and its count over `cards`, two to a row and as tall as the
 /// tallest in their row, or `empty` when there are none.
 pub(super) fn grid(b: &Builder, title: &str, cards: Vec<RawDiv>, empty: &str) -> RawDiv {
+   grid_cols(b, title, cards, empty, 2)
+}
+
+/// [`grid`] with `cols` cards to a row, each as tall as the tallest in it.
+pub(super) fn grid_cols(
+   b: &Builder,
+   title: &str,
+   cards: Vec<RawDiv>,
+   empty: &str,
+   cols: usize,
+) -> RawDiv {
    const ALIGN_STRETCH: u8 = 6;
    let mut body = b.v_stack(10.0);
    if let Some(label) = b.text_line_weighted(
@@ -225,20 +293,27 @@ pub(super) fn grid(b: &Builder, title: &str, cards: Vec<RawDiv>, empty: &str) ->
       message = b.push_div(message, b.text_block("Nothing here", empty));
       return b.push_div(body, message);
    }
-   let mut rows = b.v_stack(12.0);
-   let mut cards = cards.into_iter();
-   while let Some(first) = cards.next() {
-      let mut row = b.h_row(12.0, false);
+   let cols = cols.max(1);
+   let gap = if cols > 2 { 16.0 } else { 12.0 };
+   let mut rows = b.v_stack(gap);
+   let mut cards = cards.into_iter().peekable();
+   while cards.peek().is_some() {
+      let mut row = b.h_row(gap, false);
       b.style_div(&mut row, |s| s.set(s.at.align_items, ALIGN_STRETCH));
-      row = b.push_div(row, first);
-      if let Some(second) = cards.next() {
-         row = b.push_div(row, second);
-      } else {
-         // An empty half keeps a lone last card as wide as the others.
+      let mut placed = 0;
+      for card in cards.by_ref().take(cols) {
+         row = b.push_div(row, card);
+         placed += 1;
+      }
+      // Empty slots keep a short last row's cards as wide as the others.
+      #[expect(clippy::cast_precision_loss, reason = "a handful of columns")]
+      let share = 1.0 / cols as f32;
+      for _ in placed..cols {
          let mut spacer = b.raw_div();
          b.style_div(&mut spacer, |s| {
-            s.length(s.at.size[0], fraction(0.5));
-            s.float(s.at.flex_shrink, 0.0);
+            s.length(s.at.size[0], fraction(share));
+            s.float(s.at.flex_shrink, 1.0);
+            s.length(s.at.min_size[0], gpui_px(0.0));
          });
          row = b.push_div(row, spacer);
       }

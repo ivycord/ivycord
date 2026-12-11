@@ -196,6 +196,49 @@ pub(super) struct Dropdown {
    pub(super) options: Vec<(&'static str, bool, Action)>,
 }
 
+/// Nightcord's toolbar: search, then underlined filter tabs (label, chosen,
+/// action) with `actions` on the right. Returns what the search box holds.
+pub(super) fn tab_toolbar(
+   b: &Builder,
+   root: RawDiv,
+   search: Option<PageField>,
+   tabs: &[(String, bool, Action)],
+   actions: RawDiv,
+) -> (RawDiv, String) {
+   let mut bar = b.v_stack(12.0);
+   let mut query = String::new();
+   if let Some(mut field) = search {
+      let mut wrap = b.raw_div();
+      b.style_div(&mut wrap, |s| s.length(s.at.size[0], W_FULL));
+      if b.push_any(&mut wrap, &mut field.element) {
+         bar = b.push_div(bar, wrap);
+         query = field.text;
+      }
+   }
+
+   let mut row = b.h_row(10.0, true);
+   let mut strip = b.h_row(20.0, false);
+   for (label, chosen, action) in tabs {
+      let color = if *chosen { b.theme.accent } else { b.theme.muted };
+      let Some(mut tab) = b.text_line_weighted(label, color, 13.0, Some(500.0)) else {
+         continue;
+      };
+      b.style_div(&mut tab, |s| {
+         s.pad_xy(4.0, 6.0);
+         s.length(s.at.border_widths[2], gpui_px(2.0));
+         s.hsla(
+            s.at.border_color,
+            if *chosen { b.theme.accent } else { chrome::Theme::alpha(b.theme.accent, 0.0) },
+         );
+      });
+      strip = b.push_div(strip, b.clickable(tab, action.clone()));
+   }
+   row = b.push_div(row, strip);
+   row = b.push_div(row, actions);
+   bar = b.push_div(bar, row);
+   (b.push_div(root, bar), query)
+}
+
 /// The toolbar: search, then the filter picker with `actions` beside it.
 /// Returns what the search box holds.
 pub(super) fn toolbar(

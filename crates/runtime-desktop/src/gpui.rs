@@ -454,7 +454,6 @@ enum PluginFilter {
 struct UiState {
    tab:                 Tab,
    filter:              PluginFilter,
-   filter_open:         bool,
    catalog_filter:      Option<CatalogGroup>,
    catalog_filter_open: bool,
    #[cfg(any(windows, target_os = "linux"))]
@@ -478,7 +477,6 @@ impl Default for UiState {
       Self {
          tab:                 Tab::General,
          filter:              PluginFilter::All,
-         filter_open:         false,
          catalog_filter:      None,
          catalog_filter_open: false,
          #[cfg(any(windows, target_os = "linux"))]
@@ -503,7 +501,6 @@ fn set_all_plugins(on: bool) {
 enum Action {
    SetTab(Tab),
    SetFilter(PluginFilter),
-   ToggleFilterMenu,
    SetCatalogFilter(Option<CatalogGroup>),
    ToggleCatalogFilterMenu,
    OpenPlugin(String),
@@ -695,11 +692,6 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
          Action::SetFilter(filter) => {
             let mut ui = UI_STATE.lock().unwrap_or_else(PoisonError::into_inner);
             ui.filter = filter;
-            ui.filter_open = false;
-         },
-         Action::ToggleFilterMenu => {
-            let mut ui = UI_STATE.lock().unwrap_or_else(PoisonError::into_inner);
-            ui.filter_open = !ui.filter_open;
          },
          Action::SetCatalogFilter(group) => {
             let mut ui = UI_STATE.lock().unwrap_or_else(PoisonError::into_inner);
@@ -2685,9 +2677,9 @@ pub fn render_ivycord_page(
 impl PluginFilter {
    const fn label(self) -> &'static str {
       match self {
-         Self::All => "Show All",
-         Self::Enabled => "Show Enabled",
-         Self::Disabled => "Show Disabled",
+         Self::All => "All",
+         Self::Enabled => "Enabled",
+         Self::Disabled => "Disabled",
       }
    }
 

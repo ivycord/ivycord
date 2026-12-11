@@ -318,9 +318,18 @@ if ($Desktop) {
       $install = Get-PhoenixInstall
       $pluginDir = Join-Path $install.Data "plugins"
       New-Item -ItemType Directory -Force $pluginDir | Out-Null
-      (Get-Content (Join-Path $RepoRoot "web\plugins\index.json") -Raw | ConvertFrom-Json) |
-         Where-Object { $_.name -ne "example" } |
-         ForEach-Object { Copy-Item (Resolve-Path (Join-Path $RepoRoot "web\plugins\$($_.name).*") | Where-Object { $_.Path -match '\.(js|wasm)$' }) $pluginDir -Force }
+      # Only plugins this OS can run: no platform list means every client.
+      $os = if ($IsLinux) { "linux" } elseif ($IsMacOS) { "macos" } else { "windows" }
+      $runs = { param($p) -not $p.platform -or @($p.platform | Where-Object { $_ -eq "desktop" -or $_ -like "$os*" }).Count -gt 0 }
+      $index = Get-Content (Join-Path $RepoRoot "web\plugins\index.json") -Raw | ConvertFrom-Json
+      foreach ($p in $index) {
+         $files = Resolve-Path (Join-Path $RepoRoot "web\plugins\$($p.name).*") | Where-Object { $_.Path -match '\.(js|wasm)$' }
+         if ($p.name -eq "example" -or -not (& $runs $p)) {
+            Get-ChildItem $pluginDir -Filter "$($p.name).*" -ErrorAction SilentlyContinue | Remove-Item -Force
+            continue
+         }
+         Copy-Item $files $pluginDir -Force
+      }
 
       if (-not $NoLaunch) {
          Stop-Phoenix $install
