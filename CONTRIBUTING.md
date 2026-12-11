@@ -36,7 +36,7 @@ A rebase rewrites the commit, so a signed commit that Gerrit rebases lands unsig
 
 Changes can be tested on the `prerelease` branch before they reach `main`. Maintainers push it straight to GitHub rather than through Gerrit. Each push is built, its site archive is attached to the rolling `prerelease-build` GitHub release, and the site then serves it on the prerelease update channel. Changes reach `main` through Gerrit as usual and ship in the next release.
 
-To try prereleases, turn on Prerelease Channel in Ivycord's Updater tab on desktop and restart Discord, or Update channel in Ivycord's settings on Android and tap Update. If a prerelease won't start, switch back without the app: run the installer again with `--channel stable` (`curl -fsSL https://assets.ivycord.invalid/plugins/ivycord-linux.sh | sh -s -- --channel stable`, the same for `ivycord-macos.sh`), or on Windows run `%LOCALAPPDATA%\Ivycord\ivycord.exe --channel stable`.
+To try prereleases, turn on Prerelease Channel in Ivycord's Updater tab on desktop and restart Discord, or Update channel in Ivycord's settings on Android and tap Update. If a prerelease won't start, switch back without the app: run the installer again with `--channel stable` (`curl -fsSL https://ivycord.github.io/ivycord/plugins/ivycord-linux.sh | sh -s -- --channel stable`, the same for `ivycord-macos.sh`), or on Windows run `%LOCALAPPDATA%\Ivycord\ivycord.exe --channel stable`.
 
 ## CI
 

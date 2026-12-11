@@ -459,7 +459,7 @@ fn swap(dest: &Path, bytes: &[u8]) -> Result<(), String> {
 mod tests {
    #[test]
    fn reads_values_from_generated_launchers() {
-      let linux = "#!/bin/sh\nhome='/home/a/.local/share/ivycord'\nsite='https://assets.ivycord.invalid'\n\
+      let linux = "#!/bin/sh\nhome='/home/a/.local/share/ivycord'\nsite='https://ivycord.github.io/ivycord'\n\
                    fetch() { curl; }\ndiscord='/home/a/Apps/it'\\''s Discord.AppImage'\npids= ivycord=\n";
       assert_eq!(
          super::script_value(linux, "discord").as_deref(),
@@ -467,7 +467,7 @@ mod tests {
       );
       assert_eq!(
          super::script_value(linux, "site").as_deref(),
-         Some("https://assets.ivycord.invalid")
+         Some("https://ivycord.github.io/ivycord")
       );
       let macos = "#!/bin/sh\nhome='/Users/a/Library/Application \
                    Support/Ivycord'\ndiscord='/Applications/Discord \

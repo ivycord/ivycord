@@ -3,11 +3,11 @@
 # loader into Discord, and a desktop entry for it. Discord's own files stay
 # untouched apart from its desktop entry, so its updates never undo Ivycord.
 #
-#   curl -fsSL https://assets.ivycord.invalid/plugins/ivycord-linux.sh | sh
-#   curl -fsSL https://assets.ivycord.invalid/plugins/ivycord-linux.sh | sh -s -- /path/to/Discord.AppImage
-#   curl -fsSL https://assets.ivycord.invalid/plugins/ivycord-linux.sh | sh -s -- --no-runtime
-#   curl -fsSL https://assets.ivycord.invalid/plugins/ivycord-linux.sh | sh -s -- --uninstall
-#   curl -fsSL https://assets.ivycord.invalid/plugins/ivycord-linux.sh | sh -s -- --channel prerelease
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/ivycord-linux.sh | sh
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/ivycord-linux.sh | sh -s -- /path/to/Discord.AppImage
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/ivycord-linux.sh | sh -s -- --no-runtime
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/ivycord-linux.sh | sh -s -- --uninstall
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/ivycord-linux.sh | sh -s -- --channel prerelease
 #
 # The launcher runs a newer copy of this with --launcher-only, which rewrites
 # the launcher and the desktop entries and keeps the loader it has.
@@ -20,7 +20,7 @@
 # IVYCORD_SITE points it at a local server for testing.
 set -eu
 
-site=${IVYCORD_SITE:-https://assets.ivycord.invalid}
+site=${IVYCORD_SITE:-https://ivycord.github.io/ivycord}
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 home=$data/ivycord
 terminal_entry=$HOME/.local/bin/ivycord

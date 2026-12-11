@@ -4,10 +4,10 @@
 # loader inserted. Discord's own app stays untouched, so its updates never undo
 # Ivycord, and the copy is rebuilt whenever Discord changes.
 #
-#   curl -fsSL https://assets.ivycord.invalid/plugins/ivycord-macos.sh | sh
-#   curl -fsSL https://assets.ivycord.invalid/plugins/ivycord-macos.sh | sh -s -- "/path/to/Discord Development.app"
-#   curl -fsSL https://assets.ivycord.invalid/plugins/ivycord-macos.sh | sh -s -- --uninstall
-#   curl -fsSL https://assets.ivycord.invalid/plugins/ivycord-macos.sh | sh -s -- --channel prerelease
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/ivycord-macos.sh | sh
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/ivycord-macos.sh | sh -s -- "/path/to/Discord Development.app"
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/ivycord-macos.sh | sh -s -- --uninstall
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/ivycord-macos.sh | sh -s -- --channel prerelease
 #
 # The launcher runs a newer copy of this with --launcher-only, which rewrites
 # Ivycord.app where it is and keeps the loader it has.
@@ -27,7 +27,7 @@
 # groups) can't come along, so the copy may ask you to log in once.
 set -eu
 
-site=${IVYCORD_SITE:-https://assets.ivycord.invalid}
+site=${IVYCORD_SITE:-https://ivycord.github.io/ivycord}
 home="$HOME/Library/Application Support/Ivycord"
 launcher_only=
 channel=${IVYCORD_CHANNEL:-}

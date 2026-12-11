@@ -589,9 +589,9 @@ mod tests {
    #[test]
    fn parses_the_urls_the_launcher_fetches() {
       let loader =
-         Target::parse("https://assets.ivycord.invalid/plugins/phoenix-windows-x86_64.dll").unwrap();
+         Target::parse("https://ivycord.github.io/ivycord/plugins/phoenix-windows-x86_64.dll").unwrap();
       assert!(loader.secure);
-      assert_eq!(loader.host, "assets.ivycord.invalid");
+      assert_eq!(loader.host, "ivycord.github.io");
       assert_eq!(loader.port, 443);
       assert_eq!(loader.path, "/plugins/phoenix-windows-x86_64.dll");
 
@@ -614,10 +614,10 @@ mod tests {
    #[test]
    fn refuses_urls_winhttp_cannot_connect_to() {
       for bad in [
-         "ftp://assets.ivycord.invalid/version.json",
+         "ftp://ivycord.github.io/version.json",
          "https:///version.json",
-         "https://assets.ivycord.invalid?x=1",
-         "https://user@assets.ivycord.invalid/version.json",
+         "https://ivycord.github.io/ivycord?x=1",
+         "https://user@ivycord.github.io/version.json",
          "https://[]/x",
          "https://[::1]junk/x",
          "https://2001:db8::1/x",

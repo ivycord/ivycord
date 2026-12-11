@@ -1,5 +1,5 @@
 #!/bin/sh
-# Assembles what GitHub Pages serves at assets.ivycord.invalid from GitHub
+# Assembles what GitHub Pages serves at ivycord.github.io from GitHub
 # Releases: the latest release's site.tar.gz at the root (stable) and the
 # prerelease-build release's under prerelease/, each beside its archive,
 # which ivycord/site builds from.

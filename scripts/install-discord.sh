@@ -4,10 +4,10 @@
 # recommends (web/discord.json's `distros`) first, then the latest build on
 # each of Discord's channels. Running it again replaces the build it installed.
 #
-#   curl -fsSL https://assets.ivycord.invalid/plugins/install-discord.sh | sh
-#   curl -fsSL https://assets.ivycord.invalid/plugins/install-discord.sh | sh -s -- [--update] [--no-ivycord] [dir]
-#   curl -fsSL https://assets.ivycord.invalid/plugins/install-discord.sh | sh -s -- --uninstall [dir]
-#   curl -fsSL https://assets.ivycord.invalid/plugins/install-discord.sh | sh -s -- --channel prerelease
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/install-discord.sh | sh
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/install-discord.sh | sh -s -- [--update] [--no-ivycord] [dir]
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/install-discord.sh | sh -s -- --uninstall [dir]
+#   curl -fsSL https://ivycord.github.io/ivycord/plugins/install-discord.sh | sh -s -- --channel prerelease
 #
 # --update skips the menu and installs the recommended build when it differs
 # from the installed one, leaving Ivycord as it is. --uninstall removes the
@@ -22,7 +22,7 @@
 set -eu
 
 main() {
-   site=${IVYCORD_SITE:-https://assets.ivycord.invalid}
+   site=${IVYCORD_SITE:-https://ivycord.github.io/ivycord}
    ivycord=1
    update=
    uninstall=
@@ -523,7 +523,7 @@ $1"
    }
    trap cleanup EXIT
    pins=$(curl -fsSL "$builds" 2>/dev/null) || {
-      [ "$channel" = stable ] && builds=https://update.ivycord.invalid/discord.json &&
+      [ "$channel" = stable ] && builds=https://raw.githubusercontent.com/ivycord/ivycord/main/web/discord.json &&
          pins=$(curl -fsSL "$builds")
    } || pins=
    # Each pin nests the build it replaced, whose fields would otherwise win.

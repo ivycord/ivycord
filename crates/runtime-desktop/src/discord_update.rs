@@ -1036,7 +1036,7 @@ pub fn describe(state: &State) -> (String, Option<f32>) {
          (
             format!(
                "{summary} Ivycord updates Discord when it was installed with `curl -fsSL \
-                https://assets.ivycord.invalid/plugins/install-discord.sh | sh`. An AppImage \
+                https://ivycord.github.io/ivycord/plugins/install-discord.sh | sh`. An AppImage \
                 can't be updated in place."
             )
             .trim_start()

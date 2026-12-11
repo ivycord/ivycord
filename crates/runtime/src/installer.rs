@@ -388,9 +388,9 @@ mod tests {
    #[test]
    fn keeps_other_links_as_they_are() {
       assert_eq!(
-         file("https://assets.ivycord.invalid/plugins/translate.js?v=2#top"),
+         file("https://ivycord.github.io/ivycord/plugins/translate.js?v=2#top"),
          (
-            "https://assets.ivycord.invalid/plugins/translate.js?v=2".to_owned(),
+            "https://ivycord.github.io/ivycord/plugins/translate.js?v=2".to_owned(),
             "translate".to_owned()
          )
       );

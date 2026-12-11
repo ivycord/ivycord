@@ -92,10 +92,10 @@ mod windows {
    } else {
       "ivycord-windows-x86_64.exe"
    };
-   const SITE: &str = "https://assets.ivycord.invalid";
+   const SITE: &str = "https://ivycord.github.io/ivycord";
    /// The released launchers. Google Safe Browsing flagged the whole site for
    /// serving them unsigned, so GitHub serves them until they are signed.
-   const RELEASES: &str = "https://ivycord.invalid/releases/latest/download";
+   const RELEASES: &str = "https://github.com/ivycord/ivycord/releases/latest/download";
    const LOADER_ASSET: &str = if cfg!(target_arch = "aarch64") {
       "phoenix-windows-aarch64.dll"
    } else {
@@ -1563,7 +1563,7 @@ mod windows {
       #[test]
       fn allows_https_or_localhost_sites() {
          for ok in [
-            "https://assets.ivycord.invalid",
+            "https://ivycord.github.io/ivycord",
             "http://127.0.0.1:8765",
             "http://localhost",
             "http://localhost/x",
@@ -1571,7 +1571,7 @@ mod windows {
             assert!(super::site_allowed(ok), "{ok}");
          }
          for bad in [
-            "http://assets.ivycord.invalid",
+            "http://ivycord.github.io/ivycord",
             "http://localhost.evil.com",
             "http://127.0.0.1.evil.com",
             "ftp://x",
