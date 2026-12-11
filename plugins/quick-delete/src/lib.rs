@@ -3,7 +3,7 @@ use std::{
    collections::HashSet,
 };
 
-use ivycord::plugin::{
+use sunbird::plugin::{
    discord_write::{
       Write,
       WriteMethod,

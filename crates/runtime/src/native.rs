@@ -5,13 +5,13 @@
 //! until it is uninstalled or installed again. An update that loads a library
 //! the user hasn't accepted asks again.
 //!
-//! A library exports `ivycord_native_init(*const Api) -> i32` (0 on success),
-//! optionally `ivycord_native_unload()`, and the functions `call` names as
+//! A library exports `sunbird_native_init(*const Api) -> i32` (0 on success),
+//! optionally `sunbird_native_unload()`, and the functions `call` names as
 //! [`Call`]. Libraries stay mapped once loaded (a thread may still run their
 //! code), so a reload calls `init` again on the same image, after
-//! `ivycord_native_unload` ran and every hook came off.
+//! `sunbird_native_unload` ran and every hook came off.
 //!
-//! A library that also exports `ivycord_native_early(*const Api) -> i32` gets
+//! A library that also exports `sunbird_native_early(*const Api) -> i32` gets
 //! it from the loader's constructor on later starts, before Discord's own code
 //! runs ([`load_early`]), for setup that can't wait for plugins (a Vulkan layer
 //! named before the instance exists, say). The first load asks for a restart.
@@ -65,7 +65,7 @@ use crate::{
 /// Bumped when [`Api`] changes in a way an older library would misread.
 pub const ABI_VERSION: u32 = 1;
 
-/// What `ivycord_native_init` receives. `context` goes back into `hook` and
+/// What `sunbird_native_init` receives. `context` goes back into `hook` and
 /// `unhook`, so Ivycord knows which plugin's library hooked what.
 #[repr(C)]
 pub struct Api {
@@ -225,7 +225,7 @@ static DECLINED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 /// Plugins the user accepted this run, whose libraries are accepted as they
 /// load until the plugin updates.
 static PINNING: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
-/// Libraries whose `ivycord_native_early` ran in this process, by hash.
+/// Libraries whose `sunbird_native_early` ran in this process, by hash.
 static EARLY: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 /// The libraries each plugin ran when Discord last closed, as [`load_early`]
 /// read them.
@@ -563,7 +563,7 @@ fn offer_restart(owner: &str) {
 }
 
 /// Starts, from the loader's constructor, the libraries accepted plugins ran
-/// when Discord last closed, through their `ivycord_native_early`. A library
+/// when Discord last closed, through their `sunbird_native_early`. A library
 /// without it waits for its plugin's `load`.
 pub fn load_early(home: &Path) {
    let _ = HOME.set(home.to_owned());
@@ -589,7 +589,7 @@ pub fn load_early(home: &Path) {
          };
          // SAFETY: `handle` is live, and the export has the documented
          // signature.
-         let Some(early) = (unsafe { symbol::<Init>(handle, "ivycord_native_early") }) else {
+         let Some(early) = (unsafe { symbol::<Init>(handle, "sunbird_native_early") }) else {
             continue;
          };
          let id = register(owner, sha256, handle, true);
@@ -604,7 +604,7 @@ pub fn load_early(home: &Path) {
             log::info!("[{owner}] started native library {} early", path.display());
          } else {
             retire(id, false);
-            log::error!("[{owner}] ivycord_native_early returned {status}");
+            log::error!("[{owner}] sunbird_native_early returned {status}");
          }
       }
    }
@@ -627,7 +627,7 @@ fn register(owner: &str, sha256: &str, handle: usize, awaiting: bool) -> usize {
 }
 
 /// Marks library `id` gone and takes its hooks off, running its
-/// `ivycord_native_unload` first when `unload` is set and it was live.
+/// `sunbird_native_unload` first when `unload` is set and it was live.
 fn retire(id: usize, unload: bool) {
    let (handle, hooks) = {
       let mut libraries = LIBRARIES.lock().unwrap_or_else(PoisonError::into_inner);
@@ -645,7 +645,7 @@ fn retire(id: usize, unload: bool) {
    // SAFETY: `handle` is a library `os::open` loaded and never closed, and the
    // export has the documented signature.
    if let Some(unload) =
-      handle.and_then(|handle| unsafe { symbol::<Unload>(handle, "ivycord_native_unload") })
+      handle.and_then(|handle| unsafe { symbol::<Unload>(handle, "sunbird_native_unload") })
    {
       // SAFETY: as above.
       unsafe { unload() };
@@ -1256,8 +1256,8 @@ pub(crate) fn load(owner: &str, url: &str, sha256: &str) -> Result<usize, String
    // matched what the plugin pinned.
    let handle = unsafe { os::open(&path) }?;
    // SAFETY: `handle` is live, and the export has the documented signature.
-   let init = unsafe { symbol::<Init>(handle, "ivycord_native_init") }
-      .ok_or("the library exports no ivycord_native_init")?;
+   let init = unsafe { symbol::<Init>(handle, "sunbird_native_init") }
+      .ok_or("the library exports no sunbird_native_init")?;
    // `init` runs again on the same image, which forgets what an earlier
    // `init` hooked, so an earlier load still live (a reload that skipped
    // `unload`) comes off first, or its hooks would refuse the new ones.
@@ -1299,7 +1299,7 @@ pub(crate) fn load(owner: &str, url: &str, sha256: &str) -> Result<usize, String
       return Err(if status == 0 {
          "the plugin unloaded while its library loaded".to_owned()
       } else {
-         format!("ivycord_native_init returned {status}")
+         format!("sunbird_native_init returned {status}")
       });
    }
    log::info!("[{owner}] loaded native library {}", path.display());
@@ -1329,7 +1329,7 @@ pub(crate) fn load(owner: &str, url: &str, sha256: &str) -> Result<usize, String
       .unwrap_or_else(PoisonError::into_inner)
       .contains(sha256);
    // SAFETY: as above.
-   if !started_early && unsafe { symbol::<Init>(handle, "ivycord_native_early") }.is_some() {
+   if !started_early && unsafe { symbol::<Init>(handle, "sunbird_native_early") }.is_some() {
       offer_restart(owner);
    }
    Ok(id)

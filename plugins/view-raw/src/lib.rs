@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
-use exports::ivycord::plugin::ui_handler::Event;
-use ivycord::plugin::{
+use exports::sunbird::plugin::ui_handler::Event;
+use sunbird::plugin::{
    entities::Message,
    log::{
       Level,
@@ -83,7 +83,7 @@ fn button(label: &str, tag: Hook) -> Result<Node, String> {
    .map_err(|err| err.name().to_owned())
 }
 
-fn show(message: &ivycord::plugin::json::Value) -> Result<(), String> {
+fn show(message: &sunbird::plugin::json::Value) -> Result<(), String> {
    let json = message.to_pretty_text();
    let raw = message
       .get("content")
@@ -180,7 +180,7 @@ impl Plugin for ViewRaw {
       Ok(())
    }
 
-   async fn ui_event(tag: Hook, event: Event, _place: ivycord::plugin::types::Place) {
+   async fn ui_event(tag: Hook, event: Event, _place: sunbird::plugin::types::Place) {
       if matches!(event, Event::Dismissed) && tag == Hook::Root {
          PAGE.set(None);
          return;
@@ -214,7 +214,7 @@ impl Plugin for ViewRaw {
 
    async fn message_action(_tag: Hook, _child: Option<u32>, message: &Message) {
       let found = message.json();
-      if found.kind() != ivycord::plugin::json::Kind::Object {
+      if found.kind() != sunbird::plugin::json::Kind::Object {
          toast("Message is not cached, nothing to show");
          return;
       }

@@ -48,7 +48,44 @@ param(
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$TargetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "E:\phoenix-build\target" }
+$TargetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path (Split-Path $RepoRoot -Parent) "target" }
+
+# The Phoenix to run against: IVYCORD_DISCORD, else the standalone
+# DiscordPhoenix install, else the first Stable/PTB/Canary root holding
+# phoenix-<version> builds. Data is where Ivycord's home (plugins, token) lives.
+function Get-PhoenixInstall {
+   $la = $env:LOCALAPPDATA
+   $candidates = @()
+   if ($env:IVYCORD_DISCORD) { $candidates += $env:IVYCORD_DISCORD }
+   $candidates += (Join-Path $la "DiscordPhoenix")
+   foreach ($ch in 'Discord', 'DiscordPTB', 'DiscordCanary', 'DiscordDevelopment') { $candidates += (Join-Path $la $ch) }
+   foreach ($root in $candidates) {
+      if (-not (Test-Path $root)) { continue }
+      $build = Get-ChildItem $root -Directory -Filter "phoenix-*" -ErrorAction SilentlyContinue |
+         Sort-Object { [version]($_.Name -replace '^phoenix-', '') } | Select-Object -Last 1
+      if ($build) {
+         return @{ Root = $root; App = $build.FullName; Data = Join-Path $root "phoenix\ivycord" }
+      }
+      if (Test-Path (Join-Path $root "app")) {
+         return @{ Root = $root; App = Join-Path $root "app"; Data = Join-Path $root "ivycord" }
+      }
+   }
+   throw "no Discord Phoenix install found; set `$env:IVYCORD_DISCORD"
+}
+
+function Stop-Phoenix($install) {
+   Get-Process -ErrorAction SilentlyContinue |
+      Where-Object { $_.Path -and $_.Path.StartsWith($install.Root, [StringComparison]::OrdinalIgnoreCase) } |
+      Stop-Process -Force
+   Start-Sleep -Milliseconds 800
+}
+
+# gcc and as for QuickJS/SQLite: Git's MinGW when it has gcc, else WinLibs from winget.
+function Add-MinGW {
+   if (Get-Command gcc.exe -ErrorAction SilentlyContinue) { return }
+   $winlibs = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs*\mingw64\bin" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
+   if ($winlibs) { $env:PATH = "$env:PATH;$($winlibs.FullName)" }
+}
 $OutApk = if ($env:PHOENIX_OUT_APK) { $env:PHOENIX_OUT_APK } else { "E:\phoenix-build\phoenix-updated.apk" }
 $SplitDir = if ($env:PHOENIX_SPLITS) { $env:PHOENIX_SPLITS } else { Join-Path (Split-Path $RepoRoot -Parent) "arm64\dl" }
 
@@ -56,7 +93,8 @@ function Find-Esbuild {
    if ($env:ESBUILD -and (Test-Path $env:ESBUILD)) { return $env:ESBUILD }
    $candidates = @(
       "$env:APPDATA\npm\node_modules\wrangler\node_modules\@esbuild\win32-x64\esbuild.exe",
-      "$env:APPDATA\npm\node_modules\esbuild\esbuild.exe"
+      "$env:APPDATA\npm\node_modules\esbuild\esbuild.exe",
+      "$env:APPDATA\npm\node_modules\esbuild\node_modules\@esbuild\win32-x64\esbuild.exe"
    )
    foreach ($c in $candidates) {
       if (Test-Path $c) { return $c }
@@ -130,7 +168,7 @@ if ($Health) {
    exit 0
 }
 if ($ResetOnboarding) {
-   $conf = Join-Path $env:LOCALAPPDATA "DiscordPhoenix\ivycord\launcher.conf"
+   $conf = Join-Path (Get-PhoenixInstall).Data "launcher.conf"
    Remove-Item $conf -ErrorAction SilentlyContinue
    Write-Host "Removed $conf"
    if (-not $Desktop) { exit 0 }
@@ -145,7 +183,7 @@ if ($Sigscan) {
    # the newest one wins when several are there.
    # FileVersionRaw has 16-bit parts (2.0.100825 reads 2.0.35289.0), so the
    # FileVersion string decides when it parses.
-   $exe = Get-Item (Join-Path $env:LOCALAPPDATA "DiscordPhoenix\app\*") -Include Discord.exe, DiscordDevelopment.exe, DiscordCanary.exe |
+   $exe = Get-Item (Join-Path (Get-PhoenixInstall).App "*") -Include Discord.exe, DiscordDevelopment.exe, DiscordCanary.exe |
       Sort-Object {
          $parsed = $null
          $text = "$($_.VersionInfo.FileVersion)".Trim() -split '\s+' | Select-Object -First 1
@@ -223,12 +261,10 @@ if ($Change) {
       }
    }
    Write-Host "Change $Change at $($sha.Substring(0, 8))"
-   Get-Process Discord, DiscordDevelopment, DiscordCanary -ErrorAction SilentlyContinue |
-      Where-Object { $_.Path -like "*DiscordPhoenix*" } |
-      Stop-Process -Force
-   Start-Sleep -Milliseconds 500
+   $install = Get-PhoenixInstall
+   Stop-Phoenix $install
    $env:IVYCORD_DEVTOOLS = "1"
-   & (Join-Path $outDir "phoenix-inject.exe") (Join-Path $outDir "phoenix.dll")
+   & (Join-Path $outDir "phoenix-inject.exe") --discord $install.Root (Join-Path $outDir "phoenix.dll")
    exit $LASTEXITCODE
 }
 
@@ -243,6 +279,7 @@ if ($Desktop) {
          # link, so take dlltool from the toolchain, with the `as` it runs from
          # its own directory, and keep Git's gcc for QuickJS and SQLite.
          $tools = Join-Path (Split-Path $TargetDir -Parent) "wintools"
+         Add-MinGW
          if (-not (Test-Path (Join-Path $tools "as.exe"))) {
             New-Item -ItemType Directory -Force $tools | Out-Null
             $sysroot = rustup run stable-x86_64-pc-windows-gnu rustc --print sysroot
@@ -278,19 +315,17 @@ if ($Desktop) {
       $env:ESBUILD = Find-Esbuild
       node web/tools/bundle-plugins.ts
       if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      $pluginDir = Join-Path $env:LOCALAPPDATA "DiscordPhoenix\ivycord\plugins"
+      $install = Get-PhoenixInstall
+      $pluginDir = Join-Path $install.Data "plugins"
       New-Item -ItemType Directory -Force $pluginDir | Out-Null
       (Get-Content (Join-Path $RepoRoot "web\plugins\index.json") -Raw | ConvertFrom-Json) |
          Where-Object { $_.name -ne "example" } |
          ForEach-Object { Copy-Item (Resolve-Path (Join-Path $RepoRoot "web\plugins\$($_.name).*") | Where-Object { $_.Path -match '\.(js|wasm)$' }) $pluginDir -Force }
 
       if (-not $NoLaunch) {
-         Get-Process Discord, DiscordDevelopment, DiscordCanary -ErrorAction SilentlyContinue |
-            Where-Object { $_.Path -like "*DiscordPhoenix*" } |
-            Stop-Process -Force
-         Start-Sleep -Milliseconds 500
+         Stop-Phoenix $install
          $outDir = Join-Path $TargetDir $profileName
-         $injectArgs = @()
+         $injectArgs = @("--discord", $install.Root)
          if ($NoRuntime) { $injectArgs += "--no-runtime" }
          # The debug shell otherwise waits for DevTools to open; -Eval and friends need it.
          $env:IVYCORD_DEVTOOLS = "1"

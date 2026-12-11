@@ -6,7 +6,7 @@ use std::{
    },
 };
 
-use ivycord::plugin::{
+use sunbird::plugin::{
    gateway::{
       Filter,
       Payload,

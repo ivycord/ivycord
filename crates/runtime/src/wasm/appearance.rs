@@ -13,7 +13,7 @@ use crate::{
    LookError,
    wasm::{
       Guest,
-      bindings::ivycord::plugin::appearance::{
+      bindings::sunbird::plugin::appearance::{
          self,
          Theme,
       },

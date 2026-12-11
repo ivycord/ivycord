@@ -33,7 +33,7 @@ use serde::{
    Serialize,
 };
 
-const MANIFEST: &str = "ivycord:manifest";
+const MANIFEST: &str = "sunbird:manifest";
 
 fn main() -> misstep::Result<()> {
    misstep::install_panic_hook();
@@ -226,15 +226,15 @@ fn finish(name: &str, target: &Path, out: &Path, build: Build) -> misstep::Resul
    }
    let module = std::fs::read(&optimized).with_context(|| optimized.display().to_string())?;
    let listed = manifest(&module)
-      .context("the module has no ivycord:manifest section, call ivycord_sdk::plugin!")?
-      .context("ivycord:manifest needs description, version and author")?;
+      .context("the module has no sunbird:manifest section, call ivycord_sdk::plugin!")?
+      .context("sunbird:manifest needs description, version and author")?;
    let component = wit_component::ComponentEncoder::default()
       .module(&module)
       .and_then(|encoder| encoder.validate(true).encode())
       .map_err(|err| report!("wrapping the module: {err:#}"))?;
    manifest(&component)
-      .context("wrapping dropped the ivycord:manifest section")?
-      .context("wrapping broke the ivycord:manifest section")?;
+      .context("wrapping dropped the sunbird:manifest section")?
+      .context("wrapping broke the sunbird:manifest section")?;
    std::fs::write(out.join(format!("{name}.wasm")), component)?;
    Ok(Packed {
       name:     name.to_owned(),

@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
-use exports::ivycord::plugin::rewrite_handler;
-use ivycord::plugin::{
+use exports::sunbird::plugin::rewrite_handler;
+use sunbird::plugin::{
    discord::{
       Interceptor,
       Method,
@@ -136,9 +136,9 @@ impl Plugin for NoProfileThemes {
 
    async fn discord_rewrite_response(
       _tag: Hook,
-      _request: ivycord::plugin::discord::Request,
+      _request: sunbird::plugin::discord::Request,
       status: u16,
-      body: &ivycord::plugin::entities::Body,
+      body: &sunbird::plugin::entities::Body,
    ) -> Option<Response> {
       if !(200..300).contains(&status) {
          return None;

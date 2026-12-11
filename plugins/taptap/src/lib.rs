@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use ivycord::plugin::{
+use sunbird::plugin::{
    entities::Message,
    host::current_user,
    ui::{
@@ -79,7 +79,7 @@ impl Plugin for Taptap {
       if matches!(key, OptionsKey::Modifier)
          && let Err(err) = sync_taps(options.modifier)
       {
-         ivycord::plugin::log::write(ivycord::plugin::log::Level::Error, &err);
+         sunbird::plugin::log::write(sunbird::plugin::log::Level::Error, &err);
       }
    }
 

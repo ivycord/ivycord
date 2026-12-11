@@ -3,11 +3,11 @@ use std::cell::{
    RefCell,
 };
 
-use exports::ivycord::plugin::{
+use exports::sunbird::plugin::{
    discord_write_handler,
    ui_handler,
 };
-use ivycord::plugin::{
+use sunbird::plugin::{
    discord::{
       Interceptor,
       Method,

@@ -1,11 +1,11 @@
 use std::cell::RefCell;
 
-use exports::ivycord::plugin::{
+use exports::sunbird::plugin::{
    messages_handler::Verdict as SendVerdict,
    rewrite_handler::Verdict,
    ui_handler::Event,
 };
-use ivycord::plugin::{
+use sunbird::plugin::{
    commands::{
       Argument,
       Branch,
@@ -458,7 +458,7 @@ impl Plugin for Example {
          guild:   None,
          author:  None,
       };
-      let ui = |err: ivycord::plugin::ui::UiError| err.name().to_owned();
+      let ui = |err: sunbird::plugin::ui::UiError| err.name().to_owned();
       let held = Held {
          _incoming: intercept(Hook::Incoming.into(), GatewayEvent::MessageCreate.name(), all)
             .map_err(|err| err.name().to_owned())?,
@@ -522,7 +522,7 @@ impl Plugin for Example {
          return Verdict::Keep;
       }
       let content = if options.shout { content.to_uppercase() } else { content };
-      let _ = ivycord::plugin::rewrite::set_content(
+      let _ = sunbird::plugin::rewrite::set_content(
          payload,
          &format!("{content} {} #{seen}", options.suffix),
       );

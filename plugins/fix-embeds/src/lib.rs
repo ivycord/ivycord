@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
-use exports::ivycord::plugin::messages_handler;
-use ivycord::plugin::{
+use exports::sunbird::plugin::messages_handler;
+use sunbird::plugin::{
    messages::{
       SendHook,
       hook_send,

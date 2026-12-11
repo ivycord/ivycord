@@ -3,8 +3,8 @@ use std::{
    str::FromStr,
 };
 
-use exports::ivycord::plugin::messages_handler::Verdict;
-use ivycord::plugin::{
+use exports::sunbird::plugin::messages_handler::Verdict;
+use sunbird::plugin::{
    messages::{
       SendHook,
       hook_send,

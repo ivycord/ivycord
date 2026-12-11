@@ -3,8 +3,8 @@ use std::cell::{
    RefCell,
 };
 
-use exports::ivycord::plugin::ui_handler;
-use ivycord::plugin::{
+use exports::sunbird::plugin::ui_handler;
+use sunbird::plugin::{
    discord_write::command,
    gateway::{
       Filter,

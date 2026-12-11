@@ -34,8 +34,8 @@ use crate::{
    wasm::{
       Guest,
       bindings::{
-         exports::ivycord::plugin::ui_handler::Event as UiEvent,
-         ivycord::plugin::ui,
+         exports::sunbird::plugin::ui_handler::Event as UiEvent,
+         sunbird::plugin::ui,
       },
       imports::{
          Mounted,

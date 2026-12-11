@@ -192,7 +192,7 @@ pub fn derive_settings(input: &DeriveInput) -> syn::Result<TokenStream> {
    let Fields::Named(fields) = &data.fields else {
       return Err(syn::Error::new_spanned(ty, "Settings needs named fields"));
    };
-   let settings = quote!(crate::ivycord::plugin::settings);
+   let settings = quote!(crate::sunbird::plugin::settings);
    let key_ty = format_ident!("{ty}Key");
    let (mut specs, mut loads, mut variants, mut keys) = (vec![], vec![], vec![], vec![]);
    for field in &fields.named {
@@ -246,7 +246,7 @@ pub fn derive_choice(input: &DeriveInput) -> syn::Result<TokenStream> {
    let Data::Enum(data) = &input.data else {
       return Err(syn::Error::new_spanned(ty, "Choice derives only for enums"));
    };
-   let settings = quote!(crate::ivycord::plugin::settings);
+   let settings = quote!(crate::sunbird::plugin::settings);
    let (mut variants, mut values, mut labels) = (vec![], vec![], vec![]);
    for variant in &data.variants {
       if !variant.fields.is_empty() {

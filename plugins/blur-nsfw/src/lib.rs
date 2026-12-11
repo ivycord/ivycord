@@ -3,8 +3,8 @@ use std::{
    collections::HashSet,
 };
 
-use exports::ivycord::plugin::rewrite_handler;
-use ivycord::plugin::{
+use exports::sunbird::plugin::rewrite_handler;
+use sunbird::plugin::{
    discord::{
       Interceptor,
       Method,
@@ -104,7 +104,7 @@ impl State {
       }
    }
 
-   fn record(&mut self, channel: &ivycord::plugin::entities::Channel) {
+   fn record(&mut self, channel: &sunbird::plugin::entities::Channel) {
       let Some(id) = channel.id() else {
          return;
       };
@@ -135,7 +135,7 @@ fn ext_after_dot(url: &str, exts: &[&str]) -> bool {
    false
 }
 
-fn media_urls(media: &ivycord::plugin::entities::Media) -> Vec<String> {
+fn media_urls(media: &sunbird::plugin::entities::Media) -> Vec<String> {
    let mut out = Vec::new();
    if let Some(url) = media.url()
       && !url.is_empty()
@@ -315,7 +315,7 @@ fn apply(message: &Message) -> bool {
    conceal(message) || replied
 }
 
-fn cache_ids(rows: &ivycord::plugin::stores::Rows) -> Vec<u64> {
+fn cache_ids(rows: &sunbird::plugin::stores::Rows) -> Vec<u64> {
    let Some(column) = rows.columns.iter().position(|name| name == "k") else {
       return Vec::new();
    };
@@ -325,9 +325,9 @@ fn cache_ids(rows: &ivycord::plugin::stores::Rows) -> Vec<u64> {
          continue;
       };
       let text = match cell {
-         ivycord::plugin::stores::Cell::Text(text) => Some(text.clone()),
-         ivycord::plugin::stores::Cell::Blob(bytes) => String::from_utf8(bytes.clone()).ok(),
-         ivycord::plugin::stores::Cell::Integer(id) => Some(id.to_string()),
+         sunbird::plugin::stores::Cell::Text(text) => Some(text.clone()),
+         sunbird::plugin::stores::Cell::Blob(bytes) => String::from_utf8(bytes.clone()).ok(),
+         sunbird::plugin::stores::Cell::Integer(id) => Some(id.to_string()),
          _ => None,
       };
       // Store keys are `guild:channel`, each id zero-padded to 20 digits.
@@ -443,7 +443,7 @@ impl Plugin for BlurNsfw {
       _request: Request,
       status: u16,
       body: &Body,
-   ) -> Option<ivycord::plugin::discord::Response> {
+   ) -> Option<sunbird::plugin::discord::Response> {
       if !(200..300).contains(&status) {
          return None;
       }

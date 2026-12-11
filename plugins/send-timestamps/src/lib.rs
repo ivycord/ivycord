@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
-use exports::ivycord::plugin::messages_handler::Verdict;
-use ivycord::plugin::{
+use exports::sunbird::plugin::messages_handler::Verdict;
+use sunbird::plugin::{
    host::{
       local_offset,
       now,

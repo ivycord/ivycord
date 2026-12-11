@@ -1,10 +1,10 @@
 //! `#[ivycord_sdk::plugin(..)]` on a plugin's `impl Plugin` sets up the crate:
 //!
-//! - its world, `ivycord:plugin/base` plus one `with-*` world per grant, so the
+//! - its world, `sunbird:plugin/base` plus one `with-*` world per grant, so the
 //!   component imports exactly the interfaces its grants allow, and an export
 //!   for each handler the `impl` implements
 //! - the bindings for that world, through `wit_bindgen::generate!`
-//! - the `ivycord:manifest` custom section the host reads its metadata from
+//! - the `sunbird:manifest` custom section the host reads its metadata from
 //! - the `Plugin` trait the `impl` fills in
 //!
 //! ```ignore
@@ -90,7 +90,7 @@ impl Grant {
    }
 }
 
-/// The `ivycord:manifest` section's JSON.
+/// The `sunbird:manifest` section's JSON.
 #[derive(Default, Serialize)]
 #[serde(rename_all = "kebab-case")]
 struct Manifest {
@@ -249,8 +249,8 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
    let messages = has(|grant| matches!(grant, Grant::Messages));
    let gateway_send = has(|grant| matches!(grant, Grant::GatewaySend));
 
-   let handlers = quote!(exports::ivycord::plugin);
-   let imports = quote!(ivycord::plugin);
+   let handlers = quote!(exports::sunbird::plugin);
+   let imports = quote!(sunbird::plugin);
    let (setting_changed, on_change, define) = plugin.settings.as_ref().map_or_else(
       || {
          (
@@ -947,16 +947,16 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
    let includes = plugin
       .grants
       .iter()
-      .map(|grant| format!("include ivycord:plugin/{}@0.1.0;", grant.world()))
+      .map(|grant| format!("include sunbird:plugin/{}@0.1.0;", grant.world()))
       .chain(
          used
             .iter()
-            .map(|handler| format!("export ivycord:plugin/{}@0.1.0;", handler.export)),
+            .map(|handler| format!("export sunbird:plugin/{}@0.1.0;", handler.export)),
       )
       .collect::<Vec<_>>()
       .join(" ");
    let world = format!(
-      "package ivycord:guest;\nworld plugin {{ include ivycord:plugin/base@0.1.0; {includes} }}"
+      "package ivycord:guest;\nworld plugin {{ include sunbird:plugin/base@0.1.0; {includes} }}"
    );
    let wit = concat!(env!("CARGO_MANIFEST_DIR"), "/../../wit");
 
@@ -999,7 +999,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
    let json_traits = json::traits();
    let named_endpoints = discord.then(|| {
       quote! {
-         impl From<::ivycord_sdk::Api> for ivycord::plugin::discord::Endpoint {
+         impl From<::ivycord_sdk::Api> for sunbird::plugin::discord::Endpoint {
             fn from(api: ::ivycord_sdk::Api) -> Self {
                Self::Named(api.name().to_owned())
             }
@@ -1056,7 +1056,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
          }
       }
 
-      #[unsafe(link_section = "ivycord:manifest")]
+      #[unsafe(link_section = "sunbird:manifest")]
       #[used]
       static IVYCORD_MANIFEST: [u8; #length] = *#bytes;
 

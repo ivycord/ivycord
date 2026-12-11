@@ -3,8 +3,8 @@ use std::{
    collections::VecDeque,
 };
 
-use exports::ivycord::plugin::rewrite_handler;
-use ivycord::plugin::{
+use exports::sunbird::plugin::rewrite_handler;
+use sunbird::plugin::{
    discord::{
       Interceptor,
       Method,
@@ -395,7 +395,7 @@ async fn full_page(
       }
       let next_anchor = anchor?;
       let response =
-         ivycord::plugin::discord::get(format!("{channel_path}?limit=100&{direction}={next_anchor}"))
+         sunbird::plugin::discord::get(format!("{channel_path}?limit=100&{direction}={next_anchor}"))
             .await
             .ok()?;
       if !(200..300).contains(&response.status) {
@@ -516,7 +516,7 @@ impl Plugin for BlockKeywords {
       tag: Hook,
       request: Request,
       status: u16,
-      body: &ivycord::plugin::entities::Body,
+      body: &sunbird::plugin::entities::Body,
    ) -> Option<Response> {
       if tag != Hook::MessagesGet || !(200..300).contains(&status) {
          return None;

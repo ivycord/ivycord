@@ -10,8 +10,8 @@ use std::{
    },
 };
 
-use exports::ivycord::plugin::rewrite_handler;
-use ivycord::plugin::{
+use exports::sunbird::plugin::rewrite_handler;
+use sunbird::plugin::{
    discord::{
       Interceptor,
       Method,

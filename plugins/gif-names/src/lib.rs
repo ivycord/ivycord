@@ -3,12 +3,12 @@ use std::cell::{
    RefCell,
 };
 
-use exports::ivycord::plugin::{
+use exports::sunbird::plugin::{
    commands_handler::Outcome,
    messages_handler::Verdict,
    ui_handler::Event,
 };
-use ivycord::plugin::{
+use sunbird::plugin::{
    commands::{
       Argument,
       Command,
@@ -806,8 +806,8 @@ impl Plugin for GifNames {
       let command = |tag: Hook, name: &str, description: &str, parameters: &[Parameter]| {
          declare(tag.into(), name, description, None, parameters)
             .inspect_err(|err| {
-               ivycord::plugin::log::write(
-                  ivycord::plugin::log::Level::Warn,
+               sunbird::plugin::log::write(
+                  sunbird::plugin::log::Level::Warn,
                   &format!("/{name} is unavailable ({err:?})"),
                );
             })
@@ -827,8 +827,8 @@ impl Plugin for GifNames {
       if let Some(gif) = &gif
          && let Err(err) = gif.suggest("name")
       {
-         ivycord::plugin::log::write(
-            ivycord::plugin::log::Level::Warn,
+         sunbird::plugin::log::write(
+            sunbird::plugin::log::Level::Warn,
             &format!("/namedgif suggests no names ({err})"),
          );
       }

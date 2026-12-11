@@ -1180,15 +1180,15 @@ declare namespace Phoenix {
   type PluginPlatform = "mobile" | "desktop" | Platform
     | `${Platform}-${"x86" | "arm" | "i686" | "x86_64" | "armv7" | "arm64" | "aarch64"}`;
 
-  /// A library exports `int ivycord_native_init(const IvycordApi *api)` (0 on success) and may
-  /// export `void ivycord_native_unload(void)`. `api` is `Api` in `crates/runtime/src/native.rs`
+  /// A library exports `int sunbird_native_init(const IvycordApi *api)` (0 on success) and may
+  /// export `void sunbird_native_unload(void)`. `api` is `Api` in `crates/runtime/src/native.rs`
   /// (version 1): `u32 version`, `usize context`, then `log`, `hook`, `unhook`, `query`,
   /// `observe_draw`, `redraw`, `index`, `cached`, `cache`, `keep_frames`, `present_again` and
   /// `backdrop` (ask `query("backdrop")` before reading it), each taking `context` first. Hooks
   /// go through Ivycord's ShadowHook, so they don't collide with Ivycord's own, and come off
   /// when the plugin unloads or reloads, after `unload`. The library stays mapped after that,
   /// and a reload calls `init` again.
-  /// A library may also export `int ivycord_native_early(const IvycordApi *api)`: from the next
+  /// A library may also export `int sunbird_native_early(const IvycordApi *api)`: from the next
   /// start on, while its plugin stays on, it runs from Ivycord's constructor before Discord's own
   /// code, and the first `load` of such a library asks the user to restart.
   /// On Desktop the debug console's inspection methods (`strings`, `read`, `dis`, ...) are here too.

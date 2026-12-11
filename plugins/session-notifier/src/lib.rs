@@ -1,4 +1,4 @@
-use ivycord::plugin::{
+use sunbird::plugin::{
    discord::{
       RequestError,
       get,

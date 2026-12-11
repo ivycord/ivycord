@@ -1,4 +1,4 @@
-//! The host side of every `ivycord:plugin` import, and the dispatch from the
+//! The host side of every `sunbird:plugin` import, and the dispatch from the
 //! runtime's hook points into the guests that registered for them.
 //!
 //! Registrations live in process-wide lists keyed by plugin name. Each one is
@@ -85,13 +85,13 @@ use crate::{
       Shared,
       actions,
       bindings::{
-         exports::ivycord::plugin::{
+         exports::sunbird::plugin::{
             gateway_send_handler::Verdict as FrameVerdict,
             messages_handler::Verdict as SendVerdict,
             rewrite_handler::Verdict,
             ui_handler::Event as UiEvent,
          },
-         ivycord::plugin::{
+         sunbird::plugin::{
             discord,
             discord_write,
             gateway,
@@ -1461,7 +1461,7 @@ fn adds_foreign(plugin: &Shared, before: &[u8], after: &str) -> bool {
 /// is about to send.
 #[must_use]
 pub fn intercept_request(matched: &[u64], method: &str, path: &str, body: &[u8]) -> RequestAction {
-   use crate::wasm::bindings::exports::ivycord::plugin::discord_write_handler::RequestVerdict;
+   use crate::wasm::bindings::exports::sunbird::plugin::discord_write_handler::RequestVerdict;
    if private(path) {
       return RequestAction::Pass;
    }

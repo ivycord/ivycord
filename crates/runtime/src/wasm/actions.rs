@@ -31,8 +31,8 @@ use crate::{
    wasm::{
       Guest,
       bindings::{
-         exports::ivycord::plugin::voice_join_handler::Verdict as VoiceVerdict,
-         ivycord::plugin::ui,
+         exports::sunbird::plugin::voice_join_handler::Verdict as VoiceVerdict,
+         sunbird::plugin::ui,
       },
       entities::{
          Doc,

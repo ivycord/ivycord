@@ -6,7 +6,7 @@ use std::{
    },
 };
 
-use ivycord::plugin::{
+use sunbird::plugin::{
    discord::{
       Method,
       Request as DiscordRequest,
@@ -311,7 +311,7 @@ struct State {
    hooks:      Option<(Interceptor, Interceptor)>,
 }
 
-type Interceptor = ivycord::plugin::discord::Interceptor;
+type Interceptor = sunbird::plugin::discord::Interceptor;
 
 thread_local! {
    static STATE: RefCell<State> = const { RefCell::new(State {
@@ -338,7 +338,7 @@ fn read_cache() {
 }
 
 async fn refresh_users() {
-   let response = ivycord::plugin::http::fetch(HttpRequest {
+   let response = sunbird::plugin::http::fetch(HttpRequest {
       method:  HttpMethod::Get,
       url:     API.to_owned(),
       headers: vec![],
@@ -464,7 +464,7 @@ impl Plugin for GlobalBadges {
                return None;
             }
             let mut data = Value::parse(&text)?;
-            if data.kind() != ivycord::plugin::json::Kind::Object {
+            if data.kind() != sunbird::plugin::json::Kind::Object {
                return None;
             }
             let extra = badges_for(&id);
@@ -501,7 +501,7 @@ impl Plugin for GlobalBadges {
                Value::parse("{}")?
             } else {
                let data = Value::parse(&text)?;
-               if data.kind() != ivycord::plugin::json::Kind::Object {
+               if data.kind() != sunbird::plugin::json::Kind::Object {
                   return None;
                }
                data

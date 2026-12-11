@@ -114,7 +114,7 @@ const bannerManifest = (source: string): Packed['manifest'] => {
   };
 };
 
-// The ivycord:manifest custom section crates/plugin-pack writes, in the component or a core module it nests.
+// The sunbird:manifest custom section crates/plugin-pack writes, in the component or a core module it nests.
 const wasmManifest = (bytes: Buffer): Packed['manifest'] | undefined => {
   const leb = (at: number): [number, number] => {
     let value = 0;
@@ -133,7 +133,7 @@ const wasmManifest = (bytes: Buffer): Packed['manifest'] | undefined => {
       at = body + size;
       if (id === 0) {
         const [length, name] = leb(body);
-        if (bytes.toString('utf8', name, name + length) === 'ivycord:manifest') {
+        if (bytes.toString('utf8', name, name + length) === 'sunbird:manifest') {
           return JSON.parse(bytes.toString('utf8', name + length, at));
         }
       } else if (component && (id === 1 || id === 4)) {

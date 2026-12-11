@@ -1,10 +1,10 @@
 use std::cell::RefCell;
 
-use exports::ivycord::plugin::{
+use exports::sunbird::plugin::{
    messages_handler,
    rewrite_handler,
 };
-use ivycord::plugin::{
+use sunbird::plugin::{
    gateway::{
       Filter,
       Payload,

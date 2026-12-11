@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
-use exports::ivycord::plugin::ui_handler::Event;
-use ivycord::plugin::{
+use exports::sunbird::plugin::ui_handler::Event;
+use sunbird::plugin::{
    discord_write::command,
    host::{
       defer,

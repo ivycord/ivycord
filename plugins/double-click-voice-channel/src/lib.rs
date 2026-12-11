@@ -3,8 +3,8 @@ use std::cell::{
    RefCell,
 };
 
-use exports::ivycord::plugin::voice_join_handler::Verdict;
-use ivycord::plugin::{
+use exports::sunbird::plugin::voice_join_handler::Verdict;
+use sunbird::plugin::{
    host,
    ui::{
       Mounted,

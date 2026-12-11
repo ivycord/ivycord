@@ -121,7 +121,7 @@ pub enum WasmError {
    Compile { name: String, message: String },
    #[error("{name}: imports {import}, which no grant provides")]
    UnknownImport { name: String, import: String },
-   #[error("{name}: the ivycord:manifest section is missing or not JSON")]
+   #[error("{name}: the sunbird:manifest section is missing or not JSON")]
    Manifest { name: String },
    #[error("{name}: needs Ivycord {min} or newer")]
    TooOld { name: String, min: String },
@@ -135,7 +135,7 @@ pub enum WasmError {
    NotStarted,
 }
 
-/// The `ivycord:manifest` custom section `ivycord_sdk::plugin!` writes.
+/// The `sunbird:manifest` custom section `ivycord_sdk::plugin!` writes.
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
 struct Manifest {
@@ -211,7 +211,7 @@ pub struct Guest {
 pub struct Shared {
    name:        String,
    permissions: Arc<Permissions>,
-   specs:       Mutex<Vec<bindings::ivycord::plugin::settings::Spec>>,
+   specs:       Mutex<Vec<bindings::sunbird::plugin::settings::Spec>>,
    chosen:      Mutex<BTreeMap<String, Chosen>>,
    storage:     PathBuf,
    io:          Mutex<Io>,
@@ -241,7 +241,7 @@ pub struct Exports {
    gateway_send:  Option<handlers::gateway_send_handler::Guest>,
 }
 
-use bindings::exports::ivycord::plugin as handlers;
+use bindings::exports::sunbird::plugin as handlers;
 
 impl Exports {
    fn load(
@@ -557,7 +557,7 @@ impl Host {
             continue;
          }
          let interface = import
-            .strip_prefix("ivycord:plugin/")
+            .strip_prefix("sunbird:plugin/")
             .and_then(|rest| rest.split('@').next());
          let Some((_, grant)) =
             interface.and_then(|interface| GRANTED.iter().find(|(known, _)| *known == interface))
@@ -1278,7 +1278,7 @@ pub fn grants_of(name: &str, bytes: &[u8]) -> Result<Permissions, WasmError> {
          let interface = import
             .name
             .name
-            .strip_prefix("ivycord:plugin/")
+            .strip_prefix("sunbird:plugin/")
             .and_then(|rest| rest.split('@').next());
          if let Some((_, grant)) =
             interface.and_then(|interface| GRANTED.iter().find(|(known, _)| *known == interface))
@@ -1321,14 +1321,14 @@ pub(crate) fn min_ivycord(bytes: &[u8]) -> Option<String> {
    manifest(bytes)?.min_ivycord
 }
 
-/// Reads the `ivycord:manifest` custom section, which the core module carries
+/// Reads the `sunbird:manifest` custom section, which the core module carries
 /// inside the component.
 fn manifest(bytes: &[u8]) -> Option<Manifest> {
    wasmparser::Parser::new(0)
       .parse_all(bytes)
       .find_map(|payload| {
          match payload.ok()? {
-            wasmparser::Payload::CustomSection(section) if section.name() == "ivycord:manifest" => {
+            wasmparser::Payload::CustomSection(section) if section.name() == "sunbird:manifest" => {
                Some(section.data())
             },
             _ => None,
@@ -1344,7 +1344,7 @@ mod platform_tests {
    #[test]
    fn foreign_component_stays_listed_without_a_session() {
       // A valid component containing only a manifest. It has no lifecycle export to start.
-      let section = b"\x10ivycord:manifest{\"platform\":\"unknown\", \"enabled\":false}";
+      let section = b"\x10sunbird:manifest{\"platform\":\"unknown\", \"enabled\":false}";
       let mut bytes = b"\0asm\x0d\0\x01\0\0".to_vec();
       bytes.push(u8::try_from(section.len()).unwrap());
       bytes.extend(section);

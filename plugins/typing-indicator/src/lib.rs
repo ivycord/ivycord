@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use ivycord::plugin::{
+use sunbird::plugin::{
    gateway::{
       Filter,
       Payload,

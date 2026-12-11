@@ -3,7 +3,7 @@ use std::{
    collections::HashMap,
 };
 
-use ivycord::plugin::{
+use sunbird::plugin::{
    discord::get,
    discord_write::command,
    host::{

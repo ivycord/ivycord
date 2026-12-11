@@ -3,7 +3,7 @@ use std::{
    collections::HashMap,
 };
 
-use ivycord::plugin::{
+use sunbird::plugin::{
    discord::{
       Method,
       Request as DiscordRequest,
@@ -192,7 +192,7 @@ thread_local! {
    static HOOKS: RefCell<Option<(Subscription, Subscription, Interceptor)>> = const { RefCell::new(None) };
 }
 
-type Interceptor = ivycord::plugin::discord::Interceptor;
+type Interceptor = sunbird::plugin::discord::Interceptor;
 
 async fn lookup(id: &VideoId) -> Replacement {
    if let Some(cached) = CACHE.with_borrow(|cache| cache.get(id)) {
@@ -215,7 +215,7 @@ async fn lookup(id: &VideoId) -> Replacement {
 }
 
 async fn http_fetch(id: &VideoId) -> Result<Branding, String> {
-   let response = ivycord::plugin::http::fetch(HttpRequest {
+   let response = sunbird::plugin::http::fetch(HttpRequest {
       method:  HttpMethod::Get,
       url:     format!("https://sponsor.ajay.app/api/branding?videoID={}", id.0),
       headers: vec![],
@@ -286,8 +286,8 @@ impl Plugin for Dearrow {
             author:  None,
          }
       };
-      let create = ivycord::plugin::gateway::subscribe(0, Event::MessageCreate.name(), all())?;
-      let update = ivycord::plugin::gateway::subscribe(0, Event::MessageUpdate.name(), all())?;
+      let create = sunbird::plugin::gateway::subscribe(0, Event::MessageCreate.name(), all())?;
+      let update = sunbird::plugin::gateway::subscribe(0, Event::MessageUpdate.name(), all())?;
       let interceptor = intercept_responses(0, &Route {
          method:   Some(Method::Get),
          endpoint: Api::Messages.into(),

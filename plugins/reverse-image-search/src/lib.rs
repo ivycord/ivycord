@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use ivycord::plugin::{
+use sunbird::plugin::{
    entities::Message,
    http::open_url,
    log::{
@@ -117,7 +117,7 @@ fn encode(url: &str) -> String {
 }
 
 thread_local! {
-   static ACTION: RefCell<Option<ivycord::plugin::ui::Action>> = const { RefCell::new(None) };
+   static ACTION: RefCell<Option<sunbird::plugin::ui::Action>> = const { RefCell::new(None) };
 }
 
 struct ReverseImageSearch;

@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
-use exports::ivycord::plugin::discord_write_handler::RequestVerdict;
-use ivycord::plugin::{
+use exports::sunbird::plugin::discord_write_handler::RequestVerdict;
+use sunbird::plugin::{
    discord::{
       Endpoint,
       Interceptor,

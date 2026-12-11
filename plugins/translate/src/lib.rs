@@ -3,7 +3,7 @@ use std::{
    collections::HashMap,
 };
 
-use ivycord::plugin::{
+use sunbird::plugin::{
    gateway::{
       Filter,
       Payload,
@@ -406,7 +406,7 @@ impl Plugin for Translate {
       translate_message(id, &content, true).await;
    }
 
-   fn action_visible(_tag: u32, message: &ivycord::plugin::entities::Message) -> bool {
+   fn action_visible(_tag: u32, message: &sunbird::plugin::entities::Message) -> bool {
       message
          .content()
          .is_some_and(|content| !content.trim().is_empty())
@@ -415,7 +415,7 @@ impl Plugin for Translate {
    async fn message_action(
       _tag: u32,
       _child: Option<u32>,
-      message: &ivycord::plugin::entities::Message,
+      message: &sunbird::plugin::entities::Message,
    ) {
       let Some(id) = message.id() else {
          return;

@@ -3,8 +3,8 @@ use std::cell::{
    RefCell,
 };
 
-use exports::ivycord::plugin::ui_handler;
-use ivycord::plugin::{
+use exports::sunbird::plugin::ui_handler;
+use sunbird::plugin::{
    discord_write::command,
    json::Value,
    log::{
@@ -210,7 +210,7 @@ impl Plugin for ReadAll {
       Ok(())
    }
 
-   async fn ui_event(_tag: u32, event: ui_handler::Event, _place: ivycord::plugin::types::Place) {
+   async fn ui_event(_tag: u32, event: ui_handler::Event, _place: sunbird::plugin::types::Place) {
       if !matches!(event, ui_handler::Event::Press) || BUSY.replace(true) {
          return;
       }
