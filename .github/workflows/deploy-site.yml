@@ -9,6 +9,8 @@ name: deploy-site
 # send a repository dispatch, because their token can write contents and not
 # actions.
 on:
+  # release.yml calls it once a new release holds its archive.
+  workflow_call:
   workflow_dispatch:
   repository_dispatch:
     types: [deploy-site]

@@ -10,9 +10,8 @@ name: discord
 #
 # The bot is the ivycord-bot Gerrit account, and its SSH key is the
 # GERRIT_SSH_KEY secret.
+# Ivycord has no Gerrit, so this runs only by hand until it uploads somewhere else.
 on:
-  schedule:
-    - cron: '41 */6 * * *'
   workflow_dispatch:
 permissions:
   contents: read

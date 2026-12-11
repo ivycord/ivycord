@@ -1,0 +1,124 @@
+name: release
+# Builds Ivycord for Windows on every push to main that changes what ships, publishes it as the
+# latest GitHub release (v<workspace version>-<run>), and deploys the update site to Pages from it
+# (deploy-site.yml). Installed launchers update themselves from releases/latest and fetch
+# phoenix.dll, plugins and version.json from ivycord.github.io/ivycord.
+#
+# The release carries site.tar.gz (pkg, plugins, version.json and discord.json, the layout
+# scripts/assemble-site.sh unpacks), the launcher and the loader.
+on:
+  push:
+    branches: [main]
+    paths:
+      - Cargo.toml
+      - Cargo.lock
+      - crates/**
+      - plugins/**
+      - wit/**
+      - web/**
+      - .github/workflows/release.yml
+      - .github/workflows/deploy-site.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+env:
+  CARGO_TERM_COLOR: always
+  BINARYEN: version_134
+  ESBUILD_VERSION: 0.28.2
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install toolchains
+        run: |
+          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc
+          # Plugins build on the toolchain plugins/rust-toolchain.toml pins, with build-std.
+          $pin = (Select-String plugins/rust-toolchain.toml '^channel\s*=\s*"(.+)"').Matches[0].Groups[1].Value
+          rustup toolchain install $pin --profile minimal --component rust-src --target wasm32-unknown-unknown
+
+          $tools = Join-Path $env:RUNNER_TEMP tools
+          New-Item -ItemType Directory -Force $tools | Out-Null
+          $binaryen = "https://github.com/WebAssembly/binaryen/releases/download/$env:BINARYEN/binaryen-$env:BINARYEN-x86_64-windows.tar.gz"
+          Invoke-WebRequest $binaryen -OutFile "$tools/binaryen.tar.gz"
+          tar -xzf "$tools/binaryen.tar.gz" -C $tools
+          "WASM_OPT=$tools\binaryen-$env:BINARYEN\bin\wasm-opt.exe" >> $env:GITHUB_ENV
+
+          npm install --silent --no-audit --no-fund --prefix "$tools/npm" "esbuild@$env:ESBUILD_VERSION"
+          "ESBUILD=$tools\npm\node_modules\@esbuild\win32-x64\esbuild.exe" >> $env:GITHUB_ENV
+          node --version
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            . -> target
+            plugins -> plugins/target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build the loader and launcher
+        run: cargo +stable build --release --target x86_64-pc-windows-msvc -p phoenix-loader -p phoenix-inject
+
+      - name: Bundle plugins and write version.json
+        run: |
+          $built = "target/x86_64-pc-windows-msvc/release"
+          New-Item -ItemType Directory -Force web/plugins | Out-Null
+          Copy-Item "$built/phoenix.dll" web/plugins/phoenix-windows-x86_64.dll
+          # Listed in version.json's launcher_crcs, then served only from the release.
+          Copy-Item "$built/phoenix-inject.exe" web/plugins/ivycord-windows-x86_64.exe
+          node --experimental-strip-types web/tools/bundle-plugins.ts
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-Content web/version.json -TotalCount 12
+
+      - name: Pack site.tar.gz
+        run: |
+          $site = Join-Path $env:RUNNER_TEMP site
+          New-Item -ItemType Directory -Force "$site/pkg", "$site/plugins" | Out-Null
+          # The patcher wasm the upstream site serves is Android-only, so pkg stays empty.
+          Set-Content "$site/pkg/.keep" ''
+          Copy-Item web/plugins/* "$site/plugins/" -Recurse
+          Remove-Item "$site/plugins/ivycord-windows-x86_64.exe"
+          Copy-Item web/version.json, web/discord.json $site
+          tar -czf "$env:RUNNER_TEMP/site.tar.gz" -C $site pkg plugins version.json discord.json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Publish the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Select-String Cargo.toml '^version\s*=\s*"(.+)"').Matches[0].Groups[1].Value
+          $tag = "v$version-$env:GITHUB_RUN_NUMBER"
+          $loader = (Get-Content web/version.json -Raw | ConvertFrom-Json).loader
+          gh release create $tag `
+            --repo $env:GITHUB_REPOSITORY `
+            --target $env:GITHUB_SHA `
+            --title "Ivycord $tag" `
+            --notes "Loader $loader, built from $env:GITHUB_SHA." `
+            --generate-notes `
+            --latest `
+            "$env:RUNNER_TEMP/site.tar.gz" `
+            "web/plugins/ivycord-windows-x86_64.exe" `
+            "web/plugins/phoenix-windows-x86_64.dll"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
+  deploy:
+    needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-site.yml
