@@ -28,6 +28,7 @@ members  = [
   "hide-composer-buttons",
   "member-count",
   "message-latency",
+  "message-logger",
   "more-quick-reactions",
   "native-titlebar",
   "new-guild-settings",

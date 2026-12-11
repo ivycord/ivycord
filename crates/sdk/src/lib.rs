@@ -247,6 +247,10 @@ names! {
       /// tint mixes into the text's own color with its alpha as the share, and the author's name
       /// keeps its color.
       MessageText = "message-text",
+      /// At a message row's right end, beside its last line, on Desktop, like the deleted
+      /// time Message Logger draws. Phones draw it under the content. The id is the message's.
+      /// Hosts from before it refuse it as `not-found-in-this-build`.
+      MessageTrailing = "message-trailing",
       /// After a name in the member and DM lists. The id is the user's.
       MemberName = "member-name",
       /// After the author's name in message headers. The id is the user's.

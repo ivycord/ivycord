@@ -211,7 +211,11 @@ for (const { name, url, sha256 } of externals) {
   if (dev && !only.includes(name)) continue;
   if (seenExternals.has(name)) throw new Error(`${name} appears more than once in web/external.json`);
   seenExternals.add(name);
-  if (existsSync(`${root}plugins/${name}`)) throw new Error(`${name} is in both web/external.json and plugins/`);
+  // Ivycord keeps its own copy of some upstream plugins in plugins/, which replaces the pinned release's.
+  if (existsSync(`${root}plugins/${name}`)) {
+    console.log(`${name}: using plugins/${name} over ${url}`);
+    continue;
+  }
   const bytes = await download(url, name);
   const hash = sha256Hex(bytes);
   if (hash !== sha256.toLowerCase()) throw new Error(`${name}: ${url} has sha256 ${hash}, external.json lists ${sha256}`);

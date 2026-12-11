@@ -212,6 +212,7 @@ fn parse_rendered(
          icons: Vec::new(),
          side: Side::Start,
          header: false,
+         trailing: false,
          markup: None,
       });
    }
@@ -252,6 +253,7 @@ fn parse_rendered(
          icons,
          side: Side::Start,
          header: false,
+         trailing: false,
          markup,
       });
    }

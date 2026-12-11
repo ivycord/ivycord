@@ -682,7 +682,6 @@ unsafe extern "C" fn button_callback(
 /// Runs a pressed button's or element's action. `window` and `app` are the
 /// live GPUI handles from the callback; actions that do not open a page or
 /// touch GPUI pass null for both.
-#[expect(clippy::too_many_lines, reason = "one arm per action")]
 fn run(action: Action, window: *mut c_void, app: *mut c_void) {
    let _ = std::panic::catch_unwind(move || {
       match action {
@@ -1882,6 +1881,7 @@ pub struct Line {
 pub fn wrap_with_accessories(
    sret: *mut RawAnyElement,
    header: &[Piece],
+   trailing: &[Line],
    message: u64,
    lines: &[Line],
    tint: Option<u32>,
@@ -1915,10 +1915,20 @@ pub fn wrap_with_accessories(
          s.solid_background([h, sat, l, 0.12]);
       });
    }
-   if !b.push_any(&mut outer, &mut orig) {
-      // SAFETY: restore original element if push failed.
-      unsafe { ptr::write(sret, orig) };
-      return false;
+   if trailing.is_empty() {
+      if !b.push_any(&mut outer, &mut orig) {
+         // SAFETY: restore original element if push failed.
+         unsafe { ptr::write(sret, orig) };
+         return false;
+      }
+   } else {
+      let mut body = b.v_stack(0.0);
+      if !b.push_any(&mut body, &mut orig) {
+         // SAFETY: restore original element if push failed.
+         unsafe { ptr::write(sret, orig) };
+         return false;
+      }
+      outer = b.push_div(outer, trailing_row(&b, body, trailing, message, muted));
    }
 
    if !header.is_empty() || !lines.is_empty() {
@@ -1973,6 +1983,49 @@ pub fn wrap_with_accessories(
 
    b.write_any(outer, sret);
    true
+}
+
+/// `body` with `message-trailing` lines at its right end beside its last line.
+/// The body gives up their width instead of running under them.
+fn trailing_row(
+   b: &Builder,
+   mut body: RawDiv,
+   trailing: &[Line],
+   message: u64,
+   muted: [f32; 4],
+) -> RawDiv {
+   const ALIGN_FLEX_END: u8 = 3;
+   b.style_div(&mut body, |s| {
+      s.length(s.at.size[0], W_FULL);
+      s.length(s.at.min_size[0], gpui_px(0.0));
+      s.float(s.at.flex_shrink, 1.0);
+   });
+   let mut tail = b.h_row(6.0, false);
+   for Line {
+      text,
+      color,
+      markup,
+   } in trailing
+   {
+      if let Some(markup) = markup {
+         tail = b.push_div(tail, markup::draw(b, markup, message, *color));
+      } else if let Some(text) = b.text_line(text, color.map_or(muted, argb_to_hsla), 12.0) {
+         tail = b.push_div(tail, text);
+      }
+   }
+   b.style_div(&mut tail, |s| {
+      s.float(s.at.flex_shrink, 0.0);
+      let [_, right, bottom, _] = s.at.padding;
+      s.length(right, gpui_rems(1.0));
+      s.length(bottom, gpui_rems(0.375));
+   });
+   let mut row = b.h_row(0.0, false);
+   b.style_div(&mut row, |s| {
+      s.length(s.at.size[0], W_FULL);
+      s.set(s.at.align_items, ALIGN_FLEX_END);
+   });
+   row = b.push_div(row, body);
+   b.push_div(row, tail)
 }
 
 /// Muted accessory text, for lines without a color of their own.

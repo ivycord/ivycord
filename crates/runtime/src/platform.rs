@@ -235,6 +235,9 @@ pub enum Decoration {
    /// Under a message's content like [`Self::MessageContent`], its text
    /// taken as Discord markup in the message's server and channel.
    MessageContentMarkup,
+   /// At a message row's right end, beside its last line, by message id.
+   /// Phones draw it under the content.
+   MessageTrailing,
 }
 
 /// An icon a decoration draws, filled with `color` (32-bit ARGB). Phones show

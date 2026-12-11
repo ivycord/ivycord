@@ -116,6 +116,8 @@ pub struct RenderedAccessory {
    /// From a `message-header` decorator: drawn after the author's name where
    /// the message has a header, under its content where it has none.
    pub header:     bool,
+   /// From a `message-trailing` decorator: drawn at the row's right end.
+   pub trailing:   bool,
    /// `text` as Discord markup with the names it shows, drawn in its place
    /// under a message.
    pub markup:     Option<Arc<crate::markup::Prepared>>,
@@ -146,6 +148,7 @@ impl RenderedAccessory {
          icons: rendered.icons().take(8).filter_map(icon_of).collect(),
          side,
          header: false,
+         trailing: false,
          markup: None,
       }
    }
@@ -165,7 +168,11 @@ impl RenderedAccessory {
          _ => {
             Self {
                header: decoration == Decoration::MessageHeader,
-               markup: (decoration == Decoration::MessageContentMarkup)
+               trailing: decoration == Decoration::MessageTrailing,
+               markup: matches!(
+                  decoration,
+                  Decoration::MessageContentMarkup | Decoration::MessageTrailing
+               )
                   .then(|| crate::markup::prepare(&rendered.text(), message_id))
                   .flatten(),
                ..Self::from_wasm(rendered, Side::Start)
@@ -266,9 +273,10 @@ pub fn active() -> bool {
 }
 
 /// The places wasm decorators draw on a message.
-const MESSAGE_PLACES: [Decoration; 4] = [
+const MESSAGE_PLACES: [Decoration; 5] = [
    Decoration::MessageContent,
    Decoration::MessageHeader,
+   Decoration::MessageTrailing,
    Decoration::MessageContentMarkup,
    Decoration::MessageText,
 ];
@@ -920,24 +928,31 @@ fn decorate(sret: *mut RawAnyElement, message_id: u64, render: RenderContext) {
    // icons included, under the content.
    let (header, rest): (Vec<_>, Vec<_>) = items.into_iter().partition(|item| item.header);
    let header = header.iter().map(RenderedAccessory::piece).collect::<Vec<_>>();
+   let (trailing, rest): (Vec<_>, Vec<_>) = rest.into_iter().partition(|item| item.trailing);
+   let to_line = |item: RenderedAccessory| {
+      gpui::Line {
+         text:   item.text,
+         color:  item.color,
+         markup: item.markup,
+      }
+   };
+   let trailing = trailing
+      .into_iter()
+      .filter(|item| !item.text.is_empty())
+      .map(to_line)
+      .collect::<Vec<_>>();
    let lines = rest
       .into_iter()
       .filter(|item| !item.text.is_empty())
-      .map(|item| {
-         gpui::Line {
-            text:   item.text,
-            color:  item.color,
-            markup: item.markup,
-         }
-      })
+      .map(to_line)
       .collect::<Vec<_>>();
-   if lines.is_empty() && header.is_empty() && tint.is_none() {
+   if lines.is_empty() && header.is_empty() && trailing.is_empty() && tint.is_none() {
       return;
    }
 
    let _ = std::panic::catch_unwind(|| {
       gpui::with_app(render.app, || {
-         gpui::wrap_with_accessories(sret, &header, message_id, &lines, tint);
+         gpui::wrap_with_accessories(sret, &header, &trailing, message_id, &lines, tint);
       });
    });
 }
