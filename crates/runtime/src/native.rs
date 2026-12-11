@@ -396,11 +396,25 @@ pub fn ask_again(plugin: &str) {
 /// Whether the user accepted `plugin`'s native code. Wasm plugins import the
 /// grant, so they ask through this when they first load a library.
 pub(crate) fn allowed(plugin: &str) -> bool {
-   let allowed = accepted().contains_key(plugin);
-   if !allowed {
-      ask(plugin, None);
+   let mut consent = accepted();
+   if consent.contains_key(plugin) {
+      return true;
    }
-   allowed
+   if bundled(plugin) {
+      consent.entry(plugin.to_owned()).or_default();
+      store(&consent);
+      return true;
+   }
+   ask(plugin, None);
+   false
+}
+
+/// Native plugins that ship with Ivycord, which run without asking. One with
+/// the same name installed from a user's repository still asks.
+const BUNDLED_NATIVE: &[&str] = &["shader-background"];
+
+fn bundled(plugin: &str) -> bool {
+   BUNDLED_NATIVE.contains(&plugin) && !crate::repos::sources().contains_key(plugin)
 }
 
 /// Whether `owner` may load library `sha256`, accepting it while the plugin is
@@ -414,10 +428,11 @@ fn library_allowed(owner: &str, sha256: &str) -> bool {
    if plugin.libraries.contains(sha256) {
       return true;
    }
-   if !PINNING
-      .lock()
-      .unwrap_or_else(PoisonError::into_inner)
-      .contains(owner)
+   if !bundled(owner)
+      && !PINNING
+         .lock()
+         .unwrap_or_else(PoisonError::into_inner)
+         .contains(owner)
    {
       ask(owner, Some(sha256));
       return false;
