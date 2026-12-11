@@ -66,7 +66,7 @@ let
   # Starts every in-tree plugin as `host` on each Discord build a locators check left the events of.
   pluginsOn =
     name: host: locators:
-    pkgs.runCommand "sunbird-plugins-${name}" { } ''
+    pkgs.runCommand "ivycord-plugins-${name}" { } ''
       for events in ${locators}/*.events; do
         echo "Discord $(basename "$events" .events)"
         ${lib.getExe' harness "plugin-harness"} ${harness}/lib/libstand_in.so "$events" \
@@ -87,7 +87,7 @@ let
   desktopLocators = lib.mapAttrs' (
     platform: pin:
     lib.nameValuePair "locators-${platform}" (
-      pkgs.runCommand "sunbird-locators-${platform}"
+      pkgs.runCommand "ivycord-locators-${platform}"
         {
           src = lib.fileset.toSource {
             root = ../.;
@@ -120,7 +120,7 @@ let
           split = "config.${abi}";
         in
         lib.nameValuePair "locators-android-${abi}" (
-          pkgs.runCommand "sunbird-locators-android-${abi}"
+          pkgs.runCommand "ivycord-locators-android-${abi}"
             {
               apk = pkgs.fetchurl {
                 name = "discord-${toString pins.android.versionCode}-${split}.apk";
@@ -146,7 +146,7 @@ let
   # platform's pin or the build before it.
   eventsOf =
     name: pick:
-    pkgs.runCommand "sunbird-events-${name}" { } ''
+    pkgs.runCommand "ivycord-events-${name}" { } ''
       mkdir "$out"
       ${lib.concatStrings (
         lib.mapAttrsToList
@@ -167,7 +167,7 @@ let
           }
       )}
     '';
-  pinned = pkgs.runCommand "sunbird-events-pinned" { } ''
+  pinned = pkgs.runCommand "ivycord-events-pinned" { } ''
     cp -r ${eventsOf "desktop" (pin: pin)} "$out"
     chmod +w "$out"
     cp ${androidLocators.locators-android-arm64_v8a}/*.events "$out/android.events"
@@ -215,11 +215,11 @@ androidChecks
     // {
       pnameSuffix = "-plugin-tests";
       cargoArtifacts = hostDeps;
-      SUNBIRD_STAND_IN = "${harness}/lib/libstand_in.so";
-      SUNBIRD_PLUGINS = "${plugins}/plugins";
+      IVYCORD_STAND_IN = "${harness}/lib/libstand_in.so";
+      IVYCORD_PLUGINS = "${plugins}/plugins";
       buildPhaseCargoCommand = ''
         for events in ${pinned} ${eventsOf "previous" (pin: pin.previous or null)}; do
-          SUNBIRD_EVENTS=$events cargoWithProfile test --locked -p plugin-harness --test plugins
+          IVYCORD_EVENTS=$events cargoWithProfile test --locked -p plugin-harness --test plugins
         done
       '';
       doInstallCargoArtifacts = false;
@@ -245,7 +245,7 @@ androidChecks
   );
 
   plugins-tsc =
-    pkgs.runCommand "sunbird-plugins-tsc"
+    pkgs.runCommand "ivycord-plugins-tsc"
       {
         src = lib.fileset.toSource {
           root = ../.;

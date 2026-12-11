@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
-use exports::sunbird::plugin::discord_write_handler::RequestVerdict;
-use sunbird::plugin::{
+use exports::ivycord::plugin::discord_write_handler::RequestVerdict;
+use ivycord::plugin::{
    discord::{
       Endpoint,
       Interceptor,
@@ -14,7 +14,7 @@ use sunbird::plugin::{
    entities::Body,
 };
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "science",
@@ -32,7 +32,7 @@ struct Options {
    metrics: bool,
 }
 
-#[derive(Clone, Copy, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, ivycord_sdk::Tag)]
 enum Hook {
    Science,
    Metrics,
@@ -44,7 +44,7 @@ thread_local! {
 
 struct NoTelemetry;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    tags: Hook,
    settings: Options,
    grants: [discord_write],

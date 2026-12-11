@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use sunbird::plugin::{
+use ivycord::plugin::{
    appearance::{
       Look,
       LookError,
@@ -122,7 +122,7 @@ fn chosen() -> String {
 
 struct DesktopThemes;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    platform: "desktop",
    grants: [],
    description: "Live .theme.css themes on Desktop Phoenix",

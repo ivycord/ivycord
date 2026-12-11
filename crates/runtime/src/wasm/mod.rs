@@ -121,13 +121,13 @@ pub enum WasmError {
    Compile { name: String, message: String },
    #[error("{name}: imports {import}, which no grant provides")]
    UnknownImport { name: String, import: String },
-   #[error("{name}: the sunbird:manifest section is missing or not JSON")]
+   #[error("{name}: the ivycord:manifest section is missing or not JSON")]
    Manifest { name: String },
-   #[error("{name}: needs Sunbird {min} or newer")]
+   #[error("{name}: needs Ivycord {min} or newer")]
    TooOld { name: String, min: String },
    /// The plugin imports a function or type this host lacks. The WIT only
-   /// grows, so the plugin was built for a newer Sunbird.
-   #[error("{name}: needs a newer Sunbird ({detail})")]
+   /// grows, so the plugin was built for a newer Ivycord.
+   #[error("{name}: needs a newer Ivycord ({detail})")]
    Outdated { name: String, detail: String },
    #[error("{name}: {message}")]
    Start { name: String, message: String },
@@ -135,7 +135,7 @@ pub enum WasmError {
    NotStarted,
 }
 
-/// The `sunbird:manifest` custom section `sunbird_sdk::plugin!` writes.
+/// The `ivycord:manifest` custom section `ivycord_sdk::plugin!` writes.
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
 struct Manifest {
@@ -146,7 +146,7 @@ struct Manifest {
    author:      Option<String>,
    #[serde(default)]
    enabled:     Option<bool>,
-   min_sunbird: Option<String>,
+   min_ivycord: Option<String>,
    #[serde(default)]
    restart:     bool,
 }
@@ -211,7 +211,7 @@ pub struct Guest {
 pub struct Shared {
    name:        String,
    permissions: Arc<Permissions>,
-   specs:       Mutex<Vec<bindings::sunbird::plugin::settings::Spec>>,
+   specs:       Mutex<Vec<bindings::ivycord::plugin::settings::Spec>>,
    chosen:      Mutex<BTreeMap<String, Chosen>>,
    storage:     PathBuf,
    io:          Mutex<Io>,
@@ -241,7 +241,7 @@ pub struct Exports {
    gateway_send:  Option<handlers::gateway_send_handler::Guest>,
 }
 
-use bindings::exports::sunbird::plugin as handlers;
+use bindings::exports::ivycord::plugin as handlers;
 
 impl Exports {
    fn load(
@@ -492,7 +492,7 @@ impl Host {
             // A thread the OS refuses leaves its share to the others, or to
             // the load loop.
             if let Err(err) = thread::Builder::new()
-               .name("sunbird-wasm-compile".to_owned())
+               .name("ivycord-wasm-compile".to_owned())
                .spawn_scoped(scope, work)
             {
                log::warn!("wasm: could not start a compile thread: {err}");
@@ -557,7 +557,7 @@ impl Host {
             continue;
          }
          let interface = import
-            .strip_prefix("sunbird:plugin/")
+            .strip_prefix("ivycord:plugin/")
             .and_then(|rest| rest.split('@').next());
          let Some((_, grant)) =
             interface.and_then(|interface| GRANTED.iter().find(|(known, _)| *known == interface))
@@ -675,7 +675,7 @@ impl Host {
          version:     manifest.version,
          author:      manifest.author,
          default_off: manifest.enabled == Some(false),
-         min_sunbird: manifest.min_sunbird,
+         min_ivycord: manifest.min_ivycord,
          restart:     manifest.restart,
       };
       let token = token();
@@ -1134,7 +1134,7 @@ impl Plugin {
             // Compiling can take a second, which the executor can't spend.
             let starting = Arc::clone(&plugin);
             if let Err(err) = std::thread::Builder::new()
-               .name("sunbird-wasm-restart".to_owned())
+               .name("ivycord-wasm-restart".to_owned())
                .spawn(move || host.restart(&starting, token))
             {
                plugin.fail_start(token, format!("no restart thread: {err}"));
@@ -1278,7 +1278,7 @@ pub fn grants_of(name: &str, bytes: &[u8]) -> Result<Permissions, WasmError> {
          let interface = import
             .name
             .name
-            .strip_prefix("sunbird:plugin/")
+            .strip_prefix("ivycord:plugin/")
             .and_then(|rest| rest.split('@').next());
          if let Some((_, grant)) =
             interface.and_then(|interface| GRANTED.iter().find(|(known, _)| *known == interface))
@@ -1296,7 +1296,7 @@ pub fn version_of(bytes: &[u8]) -> Option<String> {
    manifest(bytes)?.version
 }
 
-/// The manifest of `bytes`, or why this Sunbird can't run them as plugin
+/// The manifest of `bytes`, or why this Ivycord can't run them as plugin
 /// `name`.
 fn vet(name: &str, bytes: &[u8]) -> Result<Manifest, WasmError> {
    let manifest = manifest(bytes).ok_or_else(|| {
@@ -1305,7 +1305,7 @@ fn vet(name: &str, bytes: &[u8]) -> Result<Manifest, WasmError> {
       }
    })?;
    if manifest.platform.supported()
-      && let Some(min) = &manifest.min_sunbird
+      && let Some(min) = &manifest.min_ivycord
       && crate::update::outdated(min)
    {
       return Err(WasmError::TooOld {
@@ -1316,19 +1316,19 @@ fn vet(name: &str, bytes: &[u8]) -> Result<Manifest, WasmError> {
    Ok(manifest)
 }
 
-/// The `min-sunbird` component `bytes` declare.
-pub(crate) fn min_sunbird(bytes: &[u8]) -> Option<String> {
-   manifest(bytes)?.min_sunbird
+/// The `min-ivycord` component `bytes` declare.
+pub(crate) fn min_ivycord(bytes: &[u8]) -> Option<String> {
+   manifest(bytes)?.min_ivycord
 }
 
-/// Reads the `sunbird:manifest` custom section, which the core module carries
+/// Reads the `ivycord:manifest` custom section, which the core module carries
 /// inside the component.
 fn manifest(bytes: &[u8]) -> Option<Manifest> {
    wasmparser::Parser::new(0)
       .parse_all(bytes)
       .find_map(|payload| {
          match payload.ok()? {
-            wasmparser::Payload::CustomSection(section) if section.name() == "sunbird:manifest" => {
+            wasmparser::Payload::CustomSection(section) if section.name() == "ivycord:manifest" => {
                Some(section.data())
             },
             _ => None,
@@ -1344,11 +1344,11 @@ mod platform_tests {
    #[test]
    fn foreign_component_stays_listed_without_a_session() {
       // A valid component containing only a manifest. It has no lifecycle export to start.
-      let section = b"\x10sunbird:manifest{\"platform\":\"unknown\", \"enabled\":false}";
+      let section = b"\x10ivycord:manifest{\"platform\":\"unknown\", \"enabled\":false}";
       let mut bytes = b"\0asm\x0d\0\x01\0\0".to_vec();
       bytes.push(u8::try_from(section.len()).unwrap());
       bytes.extend(section);
-      let dir = std::env::temp_dir().join("sunbird-platform-test");
+      let dir = std::env::temp_dir().join("ivycord-platform-test");
       let host = start(&dir).unwrap();
       let name = "unsupported-fixture";
       let checked = host.check(name, &bytes).unwrap();

@@ -31,8 +31,8 @@ use crate::{
    wasm::{
       Guest,
       bindings::{
-         exports::sunbird::plugin::voice_join_handler::Verdict as VoiceVerdict,
-         sunbird::plugin::ui,
+         exports::ivycord::plugin::voice_join_handler::Verdict as VoiceVerdict,
+         ivycord::plugin::ui,
       },
       entities::{
          Doc,
@@ -219,7 +219,7 @@ impl<T: Send> ui::HostWithStore<T> for HasSelf<Guest> {
       let (tx, rx) = oneshot::channel();
       // The platform waits on the user, so it waits on its own thread.
       std::thread::Builder::new()
-         .name("sunbird-wasm-choose".to_owned())
+         .name("ivycord-wasm-choose".to_owned())
          .spawn(move || {
             let picked = platform
                .choose(title.as_deref(), message.as_deref(), &options)

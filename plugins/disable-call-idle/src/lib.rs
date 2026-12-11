@@ -1,4 +1,4 @@
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 #[expect(dead_code, reason = "the host reads these switches itself")]
 struct Options {
    #[setting(
@@ -21,7 +21,7 @@ struct Options {
 
 struct DisableCallIdle;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    platform: "desktop",
    settings: Options,
    grants: [],

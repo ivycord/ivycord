@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
-use exports::sunbird::plugin::ui_handler::Event;
-use sunbird::plugin::{
+use exports::ivycord::plugin::ui_handler::Event;
+use ivycord::plugin::{
    discord_write::command,
    host::{
       defer,
@@ -22,9 +22,9 @@ use sunbird::plugin::{
       mount,
    },
 };
-use sunbird_sdk::Slot;
+use ivycord_sdk::Slot;
 
-#[derive(Clone, Copy, sunbird_sdk::Choice)]
+#[derive(Clone, Copy, ivycord_sdk::Choice)]
 enum Mode {
    #[choice(value = "friends", label = "Online friends")]
    Friends,
@@ -34,7 +34,7 @@ enum Mode {
    Both,
 }
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(key = "mode", title = "Show in server list", default = Mode::Friends)]
    mode: Mode,
@@ -91,7 +91,7 @@ async fn refresh() {
 
 struct ServerListIndicators;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    platform: "desktop",
    grants: [discord_write],
    settings: Options,

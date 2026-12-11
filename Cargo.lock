@@ -901,6 +901,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
+name = "ivycord-sdk"
+version = "0.8.1"
+dependencies = [
+ "ivycord-sdk-macros",
+ "talc",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "ivycord-sdk-macros"
+version = "0.8.1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "serde",
+ "serde_json",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "jni-sys"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1824,26 +1844,6 @@ version = "0.8.1"
 dependencies = [
  "libc",
  "misstep",
-]
-
-[[package]]
-name = "sunbird-sdk"
-version = "0.8.1"
-dependencies = [
- "sunbird-sdk-macros",
- "talc",
- "wit-bindgen",
-]
-
-[[package]]
-name = "sunbird-sdk-macros"
-version = "0.8.1"
-dependencies = [
- "proc-macro2",
- "quote",
- "serde",
- "serde_json",
- "syn 3.0.10",
 ]
 
 [[package]]

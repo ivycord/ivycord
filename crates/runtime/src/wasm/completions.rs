@@ -7,7 +7,7 @@ use crate::{
    WasmCompletions,
    wasm::{
       Guest,
-      bindings::sunbird::plugin::ui,
+      bindings::ivycord::plugin::ui,
       imports::{
          next_id,
          refusal,

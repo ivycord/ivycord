@@ -14,9 +14,9 @@ scenario!(strips_trackers_every_site_uses, |app| {
 
 scenario!(strips_a_share_id_only_where_it_tracks, |app| {
    assert_eq!(
-      app.send("https://x.com/sunbird/status/1?s=20&t=abc")
+      app.send("https://x.com/ivycord/status/1?s=20&t=abc")
          .as_deref(),
-      Some("https://x.com/sunbird/status/1")
+      Some("https://x.com/ivycord/status/1")
    );
    assert_eq!(
       app.send("https://youtu.be/abc?t=42&si=xyz").as_deref(),

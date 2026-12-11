@@ -1,4 +1,4 @@
-# Starts the pinned Discord for Linux with Sunbird's loader in a VM, signed into the account of
+# Starts the pinned Discord for Linux with Ivycord's loader in a VM, signed into the account of
 # plugin-harness's Discord (`plugin-harness serve`), and runs the harness's probe against it. The
 # VM has no network: Discord's own names resolve to a TLS proxy in front of the harness.
 {
@@ -19,10 +19,10 @@ let
   '';
 
   # A certificate for Discord's names that only this check trusts.
-  tls = pkgs.runCommand "sunbird-live-tls" { nativeBuildInputs = [ pkgs.openssl ]; } ''
+  tls = pkgs.runCommand "ivycord-live-tls" { nativeBuildInputs = [ pkgs.openssl ]; } ''
     mkdir -p $out && cd $out
     openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.pem -days 3650 \
-      -subj "/CN=sunbird live check"
+      -subj "/CN=ivycord live check"
     openssl req -newkey rsa:2048 -nodes -keyout key.pem -out request.pem -subj "/CN=discord.com"
     echo "subjectAltName=DNS:discord.com,DNS:*.discord.com,DNS:*.discord.gg,DNS:*.discordapp.com,DNS:*.discordapp.net,DNS:*.discord.media" > names
     openssl x509 -req -in request.pem -CA ca.pem -CAkey ca.key -CAcreateserial -out cert.pem \
@@ -31,7 +31,7 @@ let
   '';
 
   # The FHS env drops LD_PRELOAD on its way in, so it is set on the inside.
-  inner = pkgs.writeShellScript "discord-with-sunbird" ''
+  inner = pkgs.writeShellScript "discord-with-ivycord" ''
     export LD_PRELOAD=${loader}/lib/libphoenix.so
     export GIO_EXTRA_MODULES=${pkgs.glib-networking}/lib/gio/modules
     exe=$(find ${discord}/bin -maxdepth 1 -type f \( -name discord-phoenix -o -name 'Discord*' \) | head -n 1)
@@ -40,7 +40,7 @@ let
   fhs = pkgs.buildFHSEnv (
     pkgs.appimageTools.defaultFhsEnvArgs
     // {
-      name = "discord-with-sunbird";
+      name = "discord-with-ivycord";
       runScript = inner;
     }
   );
@@ -54,14 +54,14 @@ let
     WLR_LIBINPUT_NO_DEVICES = "1";
     SSL_CERT_FILE = "${tls}/ca.pem";
     LIBDISCORD_DATA_DIR = "/home/alice/discord";
-    SUNBIRD_DEVTOOLS = "1";
+    IVYCORD_DEVTOOLS = "1";
   };
   as = "sudo -u alice env ${
     lib.concatStringsSep " " (lib.mapAttrsToList (name: value: "${name}=${value}") session)
   }";
 in
 pkgs.testers.runNixOSTest {
-  name = "sunbird-live-linux-x86_64";
+  name = "ivycord-live-linux-x86_64";
 
   nodes.machine = {
     virtualisation = {
@@ -120,37 +120,37 @@ pkgs.testers.runNixOSTest {
             )
     machine.succeed("${as} mkdir /home/alice/discord")
     machine.succeed("${as} plugin-harness sign-in /home/alice/discord")
-    machine.succeed("${as} mkdir -p /home/alice/discord/sunbird/plugins")
-    machine.succeed("${as} sh -c 'cp ${plugins}/plugins/*.wasm /home/alice/discord/sunbird/plugins/'")
-    # The probe installs the canary itself, and a first start would open Sunbird's welcome dialog
+    machine.succeed("${as} mkdir -p /home/alice/discord/ivycord/plugins")
+    machine.succeed("${as} sh -c 'cp ${plugins}/plugins/*.wasm /home/alice/discord/ivycord/plugins/'")
+    # The probe installs the canary itself, and a first start would open Ivycord's welcome dialog
     # over everything.
-    machine.succeed("${as} rm -f /home/alice/discord/sunbird/plugins/canary.wasm")
-    machine.succeed("${as} sh -c 'echo onboarded=true > /home/alice/discord/sunbird/launcher.conf'")
+    machine.succeed("${as} rm -f /home/alice/discord/ivycord/plugins/canary.wasm")
+    machine.succeed("${as} sh -c 'echo onboarded=true > /home/alice/discord/ivycord/launcher.conf'")
 
     machine.succeed("${as} sh -c 'sway > /home/alice/sway.log 2>&1 &'")
     machine.wait_for_file("/run/user/1000/wayland-1")
-    machine.succeed("${as} sh -c 'discord-with-sunbird > /home/alice/discord.log 2>&1 &'")
+    machine.succeed("${as} sh -c 'discord-with-ivycord > /home/alice/discord.log 2>&1 &'")
 
     machine.wait_for_open_port(4242, timeout=180)
     machine.sleep(20)
     print(machine.succeed("grep -i -E 'phoenix (WARN|ERROR)|warn\\]' /home/alice/discord.log | cut -c1-300 || true"))
-    token = machine.succeed("cat /home/alice/discord/sunbird/debug-shell-token").strip()
-    listed = json.loads(machine.succeed(f"curl -fsS -H 'X-Sunbird-Token: {token}' http://127.0.0.1:4242/plugins"))
+    token = machine.succeed("cat /home/alice/discord/ivycord/debug-shell-token").strip()
+    listed = json.loads(machine.succeed(f"curl -fsS -H 'X-Ivycord-Token: {token}' http://127.0.0.1:4242/plugins"))
     started = [plugin["name"] for plugin in listed if plugin["enabled"] and not plugin["error"]]
     print(f"{len(started)} of {len(listed)} plugins started")
     assert len(started) > 40, "the built plugins did not load"
-    probe = f"SUNBIRD_DEBUG_TOKEN={token} plugin-harness probe 127.0.0.1:4242"
+    probe = f"IVYCORD_DEBUG_TOKEN={token} plugin-harness probe 127.0.0.1:4242"
     print(machine.succeed(probe))
 
     def command(request):
-        asked = f"curl -fsS -H 'X-Sunbird-Token: {token}' -d '{json.dumps(request)}' http://127.0.0.1:4242/commands"
+        asked = f"curl -fsS -H 'X-Ivycord-Token: {token}' -d '{json.dumps(request)}' http://127.0.0.1:4242/commands"
         return json.loads(machine.succeed(asked))["ok"]
 
     server = command({"type": "list_guilds"})[0]["id"]
     channel = command({"type": "list_channels", "guild_id": server})[0]["id"]
     # A second start hands its link to the running client, which opens the channel.
     machine.succeed(
-        f"${as} sh -c 'discord-with-sunbird discord://-/channels/{server}/{channel} > /dev/null 2>&1 &'"
+        f"${as} sh -c 'discord-with-ivycord discord://-/channels/{server}/{channel} > /dev/null 2>&1 &'"
     )
     machine.sleep(10)
     print(machine.succeed(f"{probe} canary ${plugins}/plugins/canary.wasm"))
@@ -158,7 +158,7 @@ pkgs.testers.runNixOSTest {
 
     def pushed(change, name, content=""):
         machine.succeed(f"curl -fsS -X POST --data-binary @- http://127.0.0.1:8080/harness/{change} <<'SAID'\n{content}\nSAID")
-        seen = f"curl -fsS -H 'X-Sunbird-Token: {token}' 'http://127.0.0.1:4242/events?match={name}'"
+        seen = f"curl -fsS -H 'X-Ivycord-Token: {token}' 'http://127.0.0.1:4242/events?match={name}'"
         machine.wait_until_succeeds(f"{seen} | grep -q {name}", timeout=20)
 
     # What plugins that rewrite, colour or hide messages have to take without an error.

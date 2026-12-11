@@ -3,8 +3,8 @@ use std::cell::{
    RefCell,
 };
 
-use exports::sunbird::plugin::ui_handler;
-use sunbird::plugin::{
+use exports::ivycord::plugin::ui_handler;
+use ivycord::plugin::{
    discord_write::command,
    json::Value,
    log::{
@@ -21,9 +21,9 @@ use sunbird::plugin::{
       toast,
    },
 };
-use sunbird_sdk::Slot;
+use ivycord_sdk::Slot;
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "includeMuted",
@@ -41,12 +41,12 @@ struct Options {
    blacklisted_guild_ids: String,
 }
 
-#[derive(sunbird_sdk::ToJson)]
+#[derive(ivycord_sdk::ToJson)]
 struct Args {
    guild_ids: Vec<String>,
 }
 
-#[derive(sunbird_sdk::ToJson)]
+#[derive(ivycord_sdk::ToJson)]
 struct GuildArg {
    guild_id: String,
 }
@@ -187,7 +187,7 @@ async fn read_all() -> Result<(), String> {
 
 struct ReadAll;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    platform: "desktop",
    grants: [discord_write],
    settings: Options,
@@ -210,7 +210,7 @@ impl Plugin for ReadAll {
       Ok(())
    }
 
-   async fn ui_event(_tag: u32, event: ui_handler::Event, _place: sunbird::plugin::types::Place) {
+   async fn ui_event(_tag: u32, event: ui_handler::Event, _place: ivycord::plugin::types::Place) {
       if !matches!(event, ui_handler::Event::Press) || BUSY.replace(true) {
          return;
       }

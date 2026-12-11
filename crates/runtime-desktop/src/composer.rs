@@ -471,7 +471,7 @@ pub mod buttons {
       });
       for button in buttons.iter() {
          if let Some(cell) = icon_button(button, 0.0) {
-            ours = push_cell(ours, cell, button, "sunbird-composer");
+            ours = push_cell(ours, cell, button, "ivycord-composer");
          }
       }
       drop(buttons);
@@ -497,7 +497,7 @@ pub mod buttons {
       });
       for button in buttons.iter() {
          if let Some(cell) = icon_button(button, ACCOUNT_PAD_REMS) {
-            ours = push_cell(ours, cell, button, "sunbird-account");
+            ours = push_cell(ours, cell, button, "ivycord-account");
          }
       }
       drop(buttons);
@@ -610,7 +610,7 @@ pub mod buttons {
    pub fn element(button: &Button) -> Option<RawAnyElement> {
       let cell = icon_button(button, 0.0)?;
       match CLICKABLE.get() {
-         Some(found) => Some(tooltipped(cell, button, found, "sunbird-gif")),
+         Some(found) => Some(tooltipped(cell, button, found, "ivycord-gif")),
          None => gpui::div_any(cell),
       }
    }
@@ -620,7 +620,7 @@ pub mod buttons {
    /// `pad_rems` around it.
    fn icon_button(button: &Button, pad_rems: f32) -> Option<RawDiv> {
       let color = button.tint.map_or_else(
-         || crate::mana_theme::color_to_hsla(crate::mana_theme::sunbird_palette().icon, None),
+         || crate::mana_theme::color_to_hsla(crate::mana_theme::ivycord_palette().icon, None),
          gpui::argb_to_hsla,
       );
       let mut cell = h_row(0.0, false)?;
@@ -765,7 +765,7 @@ pub mod buttons {
          } else {
             BtnVariant::Secondary
          };
-         let id = format!("sunbird-composer-{}", button.id);
+         let id = format!("ivycord-composer-{}", button.id);
          if let Some(built) = build_raw_button(
             &id,
             &button.label,
@@ -829,7 +829,7 @@ pub mod buttons {
       WORKER.get_or_init(|| {
          let (tx, rx) = mpsc::channel::<u64>();
          let _ = std::thread::Builder::new()
-            .name("sunbird-composer".to_owned())
+            .name("ivycord-composer".to_owned())
             .spawn(move || {
                while let Ok(id) = rx.recv() {
                   if id & OWNED != 0 {

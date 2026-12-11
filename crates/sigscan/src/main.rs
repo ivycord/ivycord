@@ -16,7 +16,7 @@
 //! - `dis <addr> [count]`: the bounds of the function holding `addr`, and
 //!   `count` instructions from `addr` to that function's end.
 //! - `colors`: a mobile library's color tables for `scripts/mobile-colors.py`.
-//!   Its last line says whether the slot list Sunbird ships fits them.
+//!   Its last line says whether the slot list Ivycord ships fits them.
 //!
 //! Addresses are hex at the file's preferred base. One below the base is an
 //! RVA. Every address printed carries its RVA too, for a live process's base.
@@ -679,7 +679,7 @@ fn commands(ix: &Index<'_>) -> misstep::Result<()> {
    Ok(())
 }
 
-/// Whether the slot list Sunbird ships fits `found`, judged by the check the
+/// Whether the slot list Ivycord ships fits `found`, judged by the check the
 /// runtime makes before it themes anything.
 fn fits(ix: &Index<'_>, found: &ColorTables) -> Found<String> {
    let stock = found

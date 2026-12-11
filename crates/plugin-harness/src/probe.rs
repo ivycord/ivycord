@@ -1,4 +1,4 @@
-//! Checks a running client through its debug shell: that Sunbird's hooks
+//! Checks a running client through its debug shell: that Ivycord's hooks
 //! landed, that its plugins started, and that the client's answers still fit
 //! what the harness's Discord plays.
 //!
@@ -109,7 +109,7 @@ fn ask(shell: &str, token: &str, method: &str, path: &str, body: &[u8]) -> Resul
    stream.set_read_timeout(Some(WAIT)).map_err(failed)?;
    write!(
       stream,
-      "{method} {path} HTTP/1.1\r\nHost: {shell}\r\nX-Sunbird-Token: {token}\r\nContent-Length: \
+      "{method} {path} HTTP/1.1\r\nHost: {shell}\r\nX-Ivycord-Token: {token}\r\nContent-Length: \
        {}\r\nConnection: close\r\n\r\n",
       body.len()
    )
@@ -231,7 +231,7 @@ pub fn probe(shell: &str, token: &str) -> Result<Report, Error> {
 }
 
 /// The server and channel [`read_state`] needs on the account.
-const SERVER: &str = "sunbird gif test";
+const SERVER: &str = "ivycord gif test";
 const CHANNEL: &str = "probe-muted";
 
 const API: &str = "https://discord.com/api/v10";
@@ -336,7 +336,7 @@ fn script(shell: &str, token: &str, step: &'static str, body: &str) -> Result<St
 ///
 /// A ping in a muted channel stays out of `list_unread_channels`, counts on
 /// the server's badge, and goes when the server is acked. The account needs
-/// a server named `sunbird gif test` with a channel `probe-muted` that it has
+/// a server named `ivycord gif test` with a channel `probe-muted` that it has
 /// muted, and the bot `bot_token` signs in must be in that server, since it
 /// posts the ping and deletes it again.
 ///

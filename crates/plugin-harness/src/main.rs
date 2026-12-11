@@ -20,11 +20,11 @@
 //! harness lacks, and exits 1 when the answer no longer fits.
 //!
 //! `plugin-harness probe <host:port>` asks a running client's debug shell,
-//! with its token in `SUNBIRD_DEBUG_TOKEN`: every hook landed, every plugin
+//! with its token in `IVYCORD_DEBUG_TOKEN`: every hook landed, every plugin
 //! that is on started, and the client's answers fit those contracts. It only
 //! reads, and exits 1 when one of them does not hold. With `read-state` after
 //! the address it instead pings the account in a muted channel of its test
-//! server, as the bot whose token is in `SUNBIRD_PROBE_BOT`, and checks that
+//! server, as the bot whose token is in `IVYCORD_PROBE_BOT`, and checks that
 //! the client shows what the harness's Discord plays. With `read-all
 //! <read-all.wasm>` it installs the built `plugins/read-all`, pings the same
 //! way and presses the plugin's server list button, which must clear the
@@ -153,9 +153,9 @@ enum Probe {
 
 /// Probes the client whose debug shell is at `shell`.
 fn live(shell: &str, probe: &Probe) -> misstep::Result<ExitCode> {
-   let token = env::var("SUNBIRD_DEBUG_TOKEN").context("SUNBIRD_DEBUG_TOKEN is not set")?;
+   let token = env::var("IVYCORD_DEBUG_TOKEN").context("IVYCORD_DEBUG_TOKEN is not set")?;
    let token = token.trim();
-   let bot = || env::var("SUNBIRD_PROBE_BOT").context("SUNBIRD_PROBE_BOT is not set");
+   let bot = || env::var("IVYCORD_PROBE_BOT").context("IVYCORD_PROBE_BOT is not set");
    let report = match probe {
       Probe::Shapes => plugin_harness::probe(shell, token)?,
       Probe::ReadState => plugin_harness::read_state(shell, token, bot()?.trim())?,
