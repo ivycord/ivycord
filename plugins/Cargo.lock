@@ -381,6 +381,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "more-user-tags"
+version = "0.1.0"
+dependencies = [
+ "ivycord-sdk",
+]
+
+[[package]]
 name = "native-titlebar"
 version = "0.1.0"
 dependencies = [
