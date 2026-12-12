@@ -26,7 +26,7 @@ concurrency:
   cancel-in-progress: false
 env:
   CARGO_TERM_COLOR: always
-  BINARYEN: version_134
+  BINARYEN: version_134.a
   ESBUILD_VERSION: 0.28.2
 jobs:
   build:
@@ -55,7 +55,9 @@ jobs:
           $binaryen = "https://github.com/WebAssembly/binaryen/releases/download/$env:BINARYEN/binaryen-$env:BINARYEN-x86_64-windows.tar.gz"
           Invoke-WebRequest $binaryen -OutFile "$tools/binaryen.tar.gz"
           tar -xzf "$tools/binaryen.tar.gz" -C $tools
-          "WASM_OPT=$tools\binaryen-$env:BINARYEN\bin\wasm-opt.exe" >> $env:GITHUB_ENV
+          $wasmOpt = Get-ChildItem $tools -Recurse -Filter wasm-opt.exe | Select-Object -First 1
+          if (-not $wasmOpt) { throw "no wasm-opt.exe in $binaryen" }
+          "WASM_OPT=$($wasmOpt.FullName)" >> $env:GITHUB_ENV
 
           npm install --silent --no-audit --no-fund --prefix "$tools/npm" "esbuild@$env:ESBUILD_VERSION"
           "ESBUILD=$tools\npm\node_modules\@esbuild\win32-x64\esbuild.exe" >> $env:GITHUB_ENV
