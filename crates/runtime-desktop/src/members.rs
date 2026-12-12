@@ -115,6 +115,7 @@ impl Place {
          | Decoration::MessageHeader
          | Decoration::MessageText
          | Decoration::MessageTrailing
+         | Decoration::AuthorColor
          | Decoration::ServerTooltip
          | Decoration::ProfileSection => None,
       }

@@ -1748,6 +1748,7 @@ fn redecorate(decoration: Decoration, id: Option<u64>) {
       | Decoration::MessageHeader
       | Decoration::MessageContentMarkup
       | Decoration::MessageTrailing
+      | Decoration::AuthorColor
       | Decoration::MessageText => accessories::redecorate(id),
       Decoration::ServerTooltip => server_tooltip::redecorate(id),
       Decoration::ProfileSection => {},

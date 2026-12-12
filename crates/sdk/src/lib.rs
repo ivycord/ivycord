@@ -255,6 +255,11 @@ names! {
       MemberName = "member-name",
       /// After the author's name in message headers. The id is the user's.
       AuthorName = "author-name",
+      /// The author's name on a message, on Desktop. The id is the message's. Pieces are not
+      /// drawn: the tint is the name's color, and the highest priority wins. A tint from another
+      /// message decoration wins over it. Hosts from before it refuse it as
+      /// `not-found-in-this-build`.
+      AuthorColor = "author-color",
       /// Before a channel's name in the channel list, on Desktop. The id is the channel's.
       ChannelStart = "channel-start",
       /// At the channel row's end, on Desktop.

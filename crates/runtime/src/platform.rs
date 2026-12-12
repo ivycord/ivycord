@@ -238,6 +238,8 @@ pub enum Decoration {
    /// At a message row's right end, beside its last line, by message id.
    /// Phones draw it under the content.
    MessageTrailing,
+   /// The author's name on a message, in a decorator's tint, by message id.
+   AuthorColor,
 }
 
 /// An icon a decoration draws, filled with `color` (32-bit ARGB). Phones show

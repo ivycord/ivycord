@@ -10,8 +10,9 @@
 //! The header only knows the message id, so a worker looks its author up in
 //! Phoenix's message store once per message.
 //!
-//! A message tint also colors the name: the name producer takes the role color
-//! as an argument ([`header::name_color`]), which a detour swaps for the tint.
+//! A message tint or an `author-color` decoration colors the name: the name
+//! producer takes the role color as an argument ([`header::name_color`]), which
+//! a detour swaps for the plugin's.
 
 use std::{
    collections::HashSet,
@@ -174,12 +175,12 @@ struct NameColor {
    hsla: [f32; 4],
 }
 
-/// The tint of the message rendering on this thread, as its name's color.
+/// The color plugins gave the name of the message rendering on this thread.
 fn name_tint() -> Option<NameColor> {
    if !accessories::active() {
       return None;
    }
-   let argb = accessories::cached_tint(accessories::current_rendering_message_id())?;
+   let argb = accessories::cached_name_color(accessories::current_rendering_message_id())?;
    Some(NameColor {
       tag:  1,
       hsla: crate::gpui::argb_to_hsla(argb),

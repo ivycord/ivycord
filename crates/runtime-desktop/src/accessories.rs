@@ -108,6 +108,8 @@ pub struct RenderedAccessory {
    /// Mixed into the body text's own color, its alpha the share. Only the body
    /// text takes it, and a tint wins over it.
    pub text_color: Option<u32>,
+   /// The author's name's color. A tint wins over it.
+   pub name_color: Option<u32>,
    /// Discord's own SVG icons with their colors, drawn in place of `text`
    /// where icons can be drawn.
    pub icons:      Vec<gpui::Icon>,
@@ -145,6 +147,7 @@ impl RenderedAccessory {
          color: rendered.color(),
          tint: rendered.tint,
          text_color: None,
+         name_color: None,
          icons: rendered.icons().take(8).filter_map(icon_of).collect(),
          side,
          header: false,
@@ -154,14 +157,21 @@ impl RenderedAccessory {
    }
 
    /// What a wasm decorator at message place `decoration` drew on message
-   /// `message_id`. One at `message-text` only colors the body text, with its
-   /// tint.
+   /// `message_id`. One at `message-text` only colors the body text with its
+   /// tint, and one at `author-color` only the author's name.
    fn of_message(decoration: Decoration, rendered: &Rendered, message_id: u64) -> Self {
       match decoration {
          Decoration::MessageText => {
             Self {
                priority: rendered.priority,
                text_color: rendered.tint,
+               ..Self::default()
+            }
+         },
+         Decoration::AuthorColor => {
+            Self {
+               priority: rendered.priority,
+               name_color: rendered.tint,
                ..Self::default()
             }
          },
@@ -273,12 +283,13 @@ pub fn active() -> bool {
 }
 
 /// The places wasm decorators draw on a message.
-const MESSAGE_PLACES: [Decoration; 5] = [
+const MESSAGE_PLACES: [Decoration; 6] = [
    Decoration::MessageContent,
    Decoration::MessageHeader,
    Decoration::MessageTrailing,
    Decoration::MessageContentMarkup,
    Decoration::MessageText,
+   Decoration::AuthorColor,
 ];
 
 fn wasm_active() -> bool {
@@ -509,7 +520,7 @@ fn lookup_cached(message_id: u64, render: RenderContext) -> Option<Vec<RenderedA
    // another.
    let recolors = items
       .iter()
-      .any(|item| item.tint.is_some() || item.text_color.is_some());
+      .any(|item| item.tint.or(item.text_color).or(item.name_color).is_some());
    if publish(message_id, items, revision) && recolors {
       render.redraw_tint();
    }
@@ -552,11 +563,15 @@ pub fn header_items(message_id: u64) -> Vec<RenderedAccessory> {
    }
 }
 
-/// Fast read-only tint lookup for the header detours (called inside
+/// Fast read-only name color lookup for the header detours (called inside
 /// `MessageRow::render`). Cache misses are queued right afterward by
 /// `render_row_detour`, which triggers a repaint.
-pub fn cached_tint(message_id: u64) -> Option<u32> {
-   CACHE.read().ok()?.get(message_id)?.shown().iter().rev().find_map(|item| item.tint)
+pub fn cached_name_color(message_id: u64) -> Option<u32> {
+   CACHE.read().ok()?.get(message_id).and_then(|entry| {
+      let last =
+         |color: fn(&RenderedAccessory) -> Option<u32>| entry.shown().iter().rev().find_map(color);
+      last(|item| item.tint).or_else(|| last(|item| item.name_color))
+   })
 }
 
 /// How plugins recolor a message's body text.
