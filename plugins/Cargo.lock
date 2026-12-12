@@ -97,6 +97,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "client-theme"
+version = "0.1.0"
+dependencies = [
+ "ivycord-sdk",
+]
+
+[[package]]
 name = "collapse-channels"
 version = "0.2.1"
 dependencies = [
