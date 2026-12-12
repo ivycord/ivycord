@@ -49,7 +49,7 @@ jobs:
           rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE) { throw "rustup stable failed" }
           # Plugins build on the toolchain plugins/rust-toolchain.toml pins, with build-std.
-          $pin = (Select-String plugins/rust-toolchain.toml '^channel\s*=\s*"(.+)"').Matches[0].Groups[1].Value
+          $pin = (Select-String -Path plugins/rust-toolchain.toml -Pattern '^channel\s*=\s*"(.+)"').Matches[0].Groups[1].Value
           rustup toolchain install $pin --profile minimal --component rust-src --target wasm32-unknown-unknown
           if ($LASTEXITCODE) { throw "rustup $pin failed" }
 
@@ -105,7 +105,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $version = (Select-String Cargo.toml '^version\s*=\s*"(.+)"').Matches[0].Groups[1].Value
+          $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"(.+)"').Matches[0].Groups[1].Value
           $tag = "v$version-$env:GITHUB_RUN_NUMBER"
           $loader = (Get-Content web/version.json -Raw | ConvertFrom-Json).loader
           $files = @("$env:RUNNER_TEMP/site.tar.gz", "web/plugins/ivycord-windows-x86_64.exe", "web/plugins/phoenix-windows-x86_64.dll")
