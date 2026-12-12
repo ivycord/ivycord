@@ -28,6 +28,7 @@ members  = [
   "global-badges",
   "google-that",
   "hide-composer-buttons",
+  "irc-colors",
   "member-count",
   "message-latency",
   "message-logger",
