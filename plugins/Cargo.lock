@@ -111,6 +111,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "custom-user-colors"
+version = "0.1.0"
+dependencies = [
+ "ivycord-sdk",
+]
+
+[[package]]
 name = "dearrow"
 version = "0.3.0"
 dependencies = [
