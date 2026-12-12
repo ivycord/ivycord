@@ -47,6 +47,7 @@ fn sign(text: &str, name: &str, header: &str) -> Option<String> {
 struct Signature;
 
 #[ivycord_sdk::plugin(
+   settings: Options,
    grants: [messages],
    description: "Adds a signature line to the end of your messages (from Nightcord)",
    version: "1.0.0",

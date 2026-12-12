@@ -69,6 +69,7 @@ fn capitalize(text: &str, blocked: &[String]) -> Option<String> {
 struct WriteUpperCase;
 
 #[ivycord_sdk::plugin(
+   settings: Options,
    grants: [messages],
    description: "Capitalizes the first letter of each sentence you send (from Nightcord)",
    version: "1.0.0",
