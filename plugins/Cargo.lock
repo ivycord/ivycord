@@ -83,6 +83,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "channel-badges"
+version = "0.1.0"
+dependencies = [
+ "ivycord-sdk",
+]
+
+[[package]]
 name = "clear-urls"
 version = "0.4.0"
 dependencies = [

@@ -8,6 +8,7 @@ members  = [
   "blur-nsfw",
   "call-timer",
   "canary",
+  "channel-badges",
   "clear-urls",
   "collapse-channels",
   "copy-user-urls",
