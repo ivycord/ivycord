@@ -72,6 +72,7 @@ members  = [
   "talk-in-reverse",
   "taptap",
   "text-replace",
+  "tone-indicators",
   "translate",
   "typing-indicator",
   "unindent",

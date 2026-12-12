@@ -744,6 +744,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tone-indicators"
+version = "0.1.0"
+dependencies = [
+ "ivycord-sdk",
+]
+
+[[package]]
 name = "translate"
 version = "0.3.1"
 dependencies = [
