@@ -45,16 +45,20 @@ jobs:
 
       - name: Install toolchains
         run: |
+          $ErrorActionPreference = 'Continue'  # rustup and npm report progress on stderr
           rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) { throw "rustup stable failed" }
           # Plugins build on the toolchain plugins/rust-toolchain.toml pins, with build-std.
           $pin = (Select-String plugins/rust-toolchain.toml '^channel\s*=\s*"(.+)"').Matches[0].Groups[1].Value
           rustup toolchain install $pin --profile minimal --component rust-src --target wasm32-unknown-unknown
+          if ($LASTEXITCODE) { throw "rustup $pin failed" }
 
           $tools = Join-Path $env:RUNNER_TEMP tools
           New-Item -ItemType Directory -Force $tools | Out-Null
           $binaryen = "https://github.com/WebAssembly/binaryen/releases/download/$env:BINARYEN/binaryen-$env:BINARYEN-x86_64-windows.tar.gz"
           Invoke-WebRequest $binaryen -OutFile "$tools/binaryen.tar.gz"
-          tar -xzf "$tools/binaryen.tar.gz" -C $tools
+          # Git's GNU tar comes first on PATH and reads D:\ as a remote host.
+          & "$env:SystemRoot\System32\tar.exe" -xzf "$tools/binaryen.tar.gz" -C $tools
           $wasmOpt = Get-ChildItem $tools -Recurse -Filter wasm-opt.exe | Select-Object -First 1
           if (-not $wasmOpt) { throw "no wasm-opt.exe in $binaryen" }
           "WASM_OPT=$($wasmOpt.FullName)" >> $env:GITHUB_ENV
@@ -93,7 +97,7 @@ jobs:
           Copy-Item web/plugins/* "$site/plugins/" -Recurse
           Remove-Item "$site/plugins/ivycord-windows-x86_64.exe"
           Copy-Item web/version.json, web/discord.json $site
-          tar -czf "$env:RUNNER_TEMP/site.tar.gz" -C $site pkg plugins version.json discord.json
+          & "$env:SystemRoot\System32\tar.exe" -czf "$env:RUNNER_TEMP/site.tar.gz" -C $site pkg plugins version.json discord.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Publish the release
