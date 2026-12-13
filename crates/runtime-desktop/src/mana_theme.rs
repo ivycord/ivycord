@@ -671,7 +671,7 @@ fn reload_watched(watched: &WatchedTheme) -> Result<(bool, Option<FileStamp>), S
    let (quick_css, picked) = {
       let state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
       (
-         state.config.quick_css.clone(),
+         state.config.applied_quick_css().to_owned(),
          state.config.picked(&watched.file),
       )
    };
@@ -797,10 +797,10 @@ pub fn apply_file(themes_dir: &Path, file: &str) -> Result<bool, String> {
       }
       return Err(format!("theme {file} sets no supported tokens"));
    }
-   let combined = if state.config.quick_css.trim().is_empty() {
+   let combined = if state.config.applied_quick_css().trim().is_empty() {
       parsed
    } else {
-      parsed.merge(&ThemeSpec::parse_css(&state.config.quick_css))
+      parsed.merge(&ThemeSpec::parse_css(state.config.applied_quick_css()))
    };
    let cached = CachedSpec::from_spec(&combined);
    let gen_id = commit_generation(&mut state);
@@ -877,6 +877,28 @@ pub fn restore_persisted() {
 ///
 /// While `themes.json` can't show, it only saves it.
 pub fn set_quick_css(css: &str) -> Result<(), String> {
+   update_quick(|cfg| css.clone_into(&mut cfg.quick_css))
+}
+
+/// Turns quick CSS on or off, keeping its text in `themes.json` either way,
+/// and re-applies the theme the way [`set_quick_css`] does.
+pub fn set_quick_css_enabled(on: bool) -> Result<(), String> {
+   update_quick(|cfg| cfg.quick_css_disabled = !on)
+}
+
+/// Whether quick CSS is layered on the theme.
+#[must_use]
+pub fn quick_css_enabled() -> bool {
+   !STATE
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .config
+      .quick_css_disabled
+}
+
+/// Applies `edit` to the quick CSS fields of `themes.json`, saves it, and
+/// re-applies the theme, retrying when a theme switch lands meanwhile.
+fn update_quick(edit: impl Fn(&mut ThemeConfig)) -> Result<(), String> {
    for _ in 0..3 {
       let (home, mut cfg) = {
          let state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
@@ -885,7 +907,7 @@ pub fn set_quick_css(css: &str) -> Result<(), String> {
          };
          (home, state.config.clone())
       };
-      css.clone_into(&mut cfg.quick_css);
+      edit(&mut cfg);
       let themes_dir = home.join("themes");
       let initial_stamp = cfg
          .active
@@ -905,7 +927,7 @@ pub fn set_quick_css(css: &str) -> Result<(), String> {
       {
          continue;
       }
-      css.clone_into(&mut state.config.quick_css);
+      edit(&mut state.config);
       let apply_now = if state.ephemeral_active || !saved_shown() {
          None
       } else {
@@ -929,7 +951,7 @@ pub fn set_quick_css(css: &str) -> Result<(), String> {
       }
       return Ok(());
    }
-   log::warn!("mana theme: set_quick_css aborted after concurrent theme switches");
+   log::warn!("mana theme: quick css update aborted after concurrent theme switches");
    Err("concurrent theme switch while saving quick CSS".to_owned())
 }
 
@@ -1005,10 +1027,10 @@ fn show_settings() -> Result<(), String> {
       let themes_dir = home.join("themes");
       let (spec, initial_stamp) = read_theme_file_stamped(&themes_dir, file)?;
       let spec = spec.with_picked(cfg.picked(file));
-      let spec = if cfg.quick_css.trim().is_empty() {
+      let spec = if cfg.applied_quick_css().trim().is_empty() {
          spec
       } else {
-         spec.merge(&ThemeSpec::parse_css(&cfg.quick_css))
+         spec.merge(&ThemeSpec::parse_css(cfg.applied_quick_css()))
       };
       let cached = CachedSpec::from_spec(&spec);
       let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
@@ -1016,7 +1038,7 @@ fn show_settings() -> Result<(), String> {
          return Ok(());
       }
       if state.config.settings.get(file) != cfg.settings.get(file)
-         || state.config.quick_css != cfg.quick_css
+         || state.config.applied_quick_css() != cfg.applied_quick_css()
       {
          continue;
       }
@@ -1940,11 +1962,13 @@ pub(crate) mod tests {
       poll_watched_once,
       publish_watch,
       quick_css,
+      quick_css_enabled,
       radius_scale,
       reload_active,
       restore_persisted,
       set_css,
       set_quick_css,
+      set_quick_css_enabled,
       set_theme_settings,
       show_saved,
       sync_radius_scale,
@@ -2158,6 +2182,7 @@ pub(crate) mod tests {
          &ThemeConfig {
             active:    Some("base.theme.css".to_owned()),
             quick_css: String::new(),
+            quick_css_disabled: false,
             settings:  std::collections::BTreeMap::new(),
          },
       )
@@ -2204,6 +2229,7 @@ pub(crate) mod tests {
       let config = ThemeConfig {
          active:    Some("base.theme.css".to_owned()),
          quick_css: String::new(),
+         quick_css_disabled: false,
          settings:  std::collections::BTreeMap::new(),
       };
       save_config(&tmp.join("themes.json"), &config).expect("save config");
@@ -2256,6 +2282,49 @@ pub(crate) mod tests {
          assert_eq!(saved.quick_css, css);
          assert_eq!(saved.picked("a.theme.css"), picked);
       }
+
+      reset_for_test();
+      let _ = std::fs::remove_dir_all(&tmp);
+   }
+
+   #[test]
+   fn quick_css_switch_keeps_text_and_drops_it_from_the_theme() {
+      let _guard = TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+      reset_for_test();
+      let tmp = std::env::temp_dir().join(format!("ivycord-qswitch-test-{}", std::process::id()));
+      let themes_dir = tmp.join("themes");
+      let _ = std::fs::remove_dir_all(&tmp);
+      std::fs::create_dir_all(&themes_dir).expect("create temp themes dir");
+      std::fs::write(
+         themes_dir.join("base.theme.css"),
+         ":root { --radius-scale: 1.2; }",
+      )
+      .expect("write base css");
+      save_config(&tmp.join("themes.json"), &ThemeConfig {
+         active: Some("base.theme.css".to_owned()),
+         ..ThemeConfig::default()
+      })
+      .expect("save config");
+      load_persisted(&tmp);
+      set_quick_css(":root { --radius-scale: 1.8; }").expect("set quick css");
+      assert!(quick_css_enabled());
+      assert_eq!(radius_scale(), Some(1.8));
+
+      set_quick_css_enabled(false).expect("switch off");
+      assert!(!quick_css_enabled());
+      assert_eq!(radius_scale(), Some(1.2));
+      assert_eq!(quick_css(), ":root { --radius-scale: 1.8; }");
+      let saved = load_config(&tmp.join("themes.json"));
+      assert!(saved.quick_css_disabled);
+      assert_eq!(saved.quick_css, ":root { --radius-scale: 1.8; }");
+
+      // Typing while off saves the text and still leaves it out.
+      set_quick_css(":root { --radius-scale: 1.9; }").expect("edit while off");
+      assert_eq!(radius_scale(), Some(1.2));
+
+      set_quick_css_enabled(true).expect("switch on");
+      assert_eq!(radius_scale(), Some(1.9));
+      assert!(!load_config(&tmp.join("themes.json")).quick_css_disabled);
 
       reset_for_test();
       let _ = std::fs::remove_dir_all(&tmp);

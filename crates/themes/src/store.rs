@@ -28,6 +28,10 @@ pub struct ThemeConfig {
    pub active:    Option<String>,
    #[serde(default, skip_serializing_if = "String::is_empty")]
    pub quick_css: String,
+   /// Leaves `quick_css` out of the theme while keeping its text. Files from
+   /// before the switch have no such field, so their quick CSS stays on.
+   #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+   pub quick_css_disabled: bool,
    /// What was picked for each theme's `@param`s, by file. A theme keeps
    /// its own while another shows.
    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -35,6 +39,12 @@ pub struct ThemeConfig {
 }
 
 impl ThemeConfig {
+   /// The quick CSS to layer on the theme: none while it's switched off.
+   #[must_use]
+   pub fn applied_quick_css(&self) -> &str {
+      if self.quick_css_disabled { "" } else { &self.quick_css }
+   }
+
    /// What was picked for `file`'s `@param`s.
    #[must_use]
    pub fn picked(&self, file: &str) -> Picked {
@@ -184,8 +194,8 @@ pub fn load_active_spec(themes_dir: &Path, config: &ThemeConfig) -> Option<Theme
          let spec = ThemeSpec::parse_file(file, &raw).ok()?;
          Some(spec.with_picked(config.picked(file)))
       });
-   let quick = (!config.quick_css.trim().is_empty())
-      .then(|| ThemeSpec::parse_css(&config.quick_css));
+   let quick_css = config.applied_quick_css();
+   let quick = (!quick_css.trim().is_empty()).then(|| ThemeSpec::parse_css(quick_css));
    let combined = match (base, quick) {
       (Some(base), Some(quick)) => base.merge(&quick),
       (Some(base), None) => base,
@@ -372,6 +382,7 @@ mod tests {
       let mut cfg = ThemeConfig {
          active:    Some("dracula.theme.css".to_owned()),
          quick_css: "--accent-color: #bd93f9;".to_owned(),
+         quick_css_disabled: false,
          settings:  BTreeMap::new(),
       };
       save_config(&cfg_path, &cfg).expect("save");
@@ -410,6 +421,7 @@ mod tests {
       let cfg = ThemeConfig {
          active:    Some("ink.theme.css".to_owned()),
          quick_css: String::new(),
+         quick_css_disabled: false,
          settings:  BTreeMap::from([(
             "ink.theme.css".to_owned(),
             Picked::from([("bg".to_owned(), serde_json::json!("#101010"))]),
@@ -539,5 +551,50 @@ mod tests {
       let t0 = std::time::Instant::now();
       let _ = ThemeSpec::parse_css(&nested);
       assert!(t0.elapsed().as_millis() < 200);
+   }
+
+   #[test]
+   fn quick_css_flag_defaults_on() {
+      let cfg: ThemeConfig = serde_json::from_str(r#"{"quick_css":"a"}"#).expect("parse");
+      assert!(!cfg.quick_css_disabled);
+      assert_eq!(cfg.applied_quick_css(), "a");
+      let saved = serde_json::to_string(&cfg).expect("save");
+      assert!(!saved.contains("quick_css_disabled"), "{saved}");
+   }
+
+   #[test]
+   fn disabled_quick_css_is_not_merged() {
+      let dir = temp_dir("quick-off");
+      let themes_dir = dir.join("themes");
+      fs::create_dir_all(&themes_dir).expect("mkdir themes");
+      fs::write(
+         themes_dir.join("ink.theme.css"),
+         ":root { --bg-primary: #282a36; }",
+      )
+      .expect("write css");
+      let mut cfg = ThemeConfig {
+         active: Some("ink.theme.css".to_owned()),
+         quick_css: "--accent-color: #bd93f9;".to_owned(),
+         ..ThemeConfig::default()
+      };
+      let on = load_active_spec(&themes_dir, &cfg).expect("spec");
+      assert_eq!(
+         on.resolve(ThemeMode::Dark).tokens.get("background-brand"),
+         Some(&Color::rgb(0xbd, 0x93, 0xf9))
+      );
+      cfg.quick_css_disabled = true;
+      assert_eq!(cfg.applied_quick_css(), "");
+      let off = load_active_spec(&themes_dir, &cfg).expect("spec");
+      assert_ne!(
+         off.resolve(ThemeMode::Dark).tokens.get("background-brand"),
+         Some(&Color::rgb(0xbd, 0x93, 0xf9))
+      );
+      let saved = serde_json::to_string(&cfg).expect("save");
+      assert!(saved.contains(r#""quick_css":"--accent-color: #bd93f9;""#), "{saved}");
+      assert!(saved.contains(r#""quick_css_disabled":true"#), "{saved}");
+      // Only quick CSS and it's off: nothing to show.
+      cfg.active = None;
+      assert!(load_active_spec(&themes_dir, &cfg).is_none());
+      let _ = fs::remove_dir_all(&dir);
    }
 }
