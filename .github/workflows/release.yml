@@ -88,6 +88,18 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Get-Content web/version.json -TotalCount 12
 
+      - name: Build the GUI loader
+        run: |
+          $embed = Join-Path $env:RUNNER_TEMP embed
+          New-Item -ItemType Directory -Force "$embed/plugins" | Out-Null
+          Copy-Item web/plugins/ivycord-windows-x86_64.exe "$embed/ivycord.exe"
+          Copy-Item web/plugins/phoenix-windows-x86_64.dll "$embed/phoenix.dll"
+          Copy-Item web/plugins/*.wasm "$embed/plugins/"
+          $env:IVYCORD_EMBED = $embed
+          cargo +stable build --release --target x86_64-pc-windows-msvc -p ivycord-loader
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item target/x86_64-pc-windows-msvc/release/ivycord-loader.exe "$env:RUNNER_TEMP/ivycord-loader-windows-x86_64.exe"
+
       - name: Pack site.tar.gz
         run: |
           $site = Join-Path $env:RUNNER_TEMP site
@@ -108,7 +120,7 @@ jobs:
           $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"(.+)"').Matches[0].Groups[1].Value
           $tag = "v$version-$env:GITHUB_RUN_NUMBER"
           $loader = (Get-Content web/version.json -Raw | ConvertFrom-Json).loader
-          $files = @("$env:RUNNER_TEMP/site.tar.gz", "web/plugins/ivycord-windows-x86_64.exe", "web/plugins/phoenix-windows-x86_64.dll")
+          $files = @("$env:RUNNER_TEMP/site.tar.gz", "$env:RUNNER_TEMP/ivycord-loader-windows-x86_64.exe", "web/plugins/ivycord-windows-x86_64.exe", "web/plugins/phoenix-windows-x86_64.dll")
           foreach ($file in $files) { if (-not (Test-Path $file)) { "::error::missing $file"; exit 1 } }
           $ErrorActionPreference = 'Continue'
           $out = gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA `
