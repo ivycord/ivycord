@@ -3,6 +3,7 @@
 use std::sync::{
    Arc,
    OnceLock,
+   PoisonError,
 };
 
 use phoenix_runtime::update::{
@@ -16,37 +17,170 @@ use super::{
    BtnVariant,
    Builder,
    ChannelStep,
-   RawDiv,
+   DevTeam,
    RELEASE,
+   RawDiv,
+   SVG,
+   UI_STATE,
+   chrome::Theme,
+   fraction,
+   gpui_px,
+   image_any,
+   svg_icon,
 };
-#[cfg(any(windows, target_os = "linux"))]
-use std::sync::PoisonError;
 #[cfg(any(windows, target_os = "linux"))]
 use super::{
    DiscordStep,
    SELECT_FN_VTBL,
-   UI_STATE,
-   fraction,
    native_select,
    register_action,
 };
 
-pub(super) const SERVER_INVITE: &str = "https://discord.gg/HuJbSbZctZ";
+const SOURCE: &str = "https://github.com/ivycord/ivycord";
+const RELEASES: &str = "https://github.com/ivycord/ivycord/releases";
+const ISSUES: &str = "https://github.com/ivycord/ivycord/issues";
+/// The creator's picture on the DEV Team card, 160px so it stays sharp at
+/// 48px on high-DPI screens.
+const AVATAR: &[u8] = include_bytes!("../ivy-avatar.png");
+const AVATAR_PX: f32 = 48.0;
+/// Taffy's `JustifyContent::Center`.
+const JUSTIFY_CENTER: u8 = 4;
 
+const CODE_SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path \
+                        fill=\"currentColor\" d=\"M8.7 16.3 4.4 12l4.3-4.3-1.4-1.4L1.6 12l5.7 \
+                        5.7zm6.6 0 1.4 1.4 5.7-5.7-5.7-5.7-1.4 1.4 4.3 4.3z\"/></svg>";
+const TAG_SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path \
+                       fill=\"currentColor\" d=\"M21.4 11.6 12.4 2.6A2 2 0 0 0 11 2H4a2 2 0 0 0-2 \
+                       2v7a2 2 0 0 0 .6 1.4l9 9a2 2 0 0 0 2.8 0l7-7a2 2 0 0 0 0-2.8zM6.5 \
+                       8A1.5 1.5 0 1 1 6.5 5a1.5 1.5 0 0 1 0 3z\"/></svg>";
+const RELOAD_SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path \
+                          fill=\"currentColor\" d=\"M17.7 6.3A8 8 0 1 0 19.7 14h-2.1a6 6 0 1 \
+                          1-1.4-6.2L13 11h7V4z\"/></svg>";
+const HEART_SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path \
+                         fill=\"currentColor\" d=\"M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5A5.4 \
+                         5.4 0 0 1 7.5 3 6 6 0 0 1 12 5.1 6 6 0 0 1 16.5 3 5.4 5.4 0 0 1 22 \
+                         8.5c0 3.8-3.4 6.9-8.6 11.5z\"/></svg>";
+const CROWN_SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path \
+                         fill=\"currentColor\" d=\"M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5zm2 \
+                         13h14v2H5z\"/></svg>";
+const CHAT_SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path \
+                        fill=\"currentColor\" d=\"M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-4 \
+                        4V5a2 2 0 0 1 2-2zm4 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm8 0a1.5 \
+                        1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z\"/></svg>";
+
+/// Laid out like Nightcord's main tab: quick action tiles with the DEV Team
+/// card under them, then the client settings.
 pub(super) fn render_tab(b: &Builder, mut root: RawDiv) -> RawDiv {
-   root = heading(b, root, "Developer");
+   root = section(b, root, "Quick Actions", "Common actions, one click away.");
+   root = b.push_div(root, quick_actions(b));
+   let dev_team = UI_STATE
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .dev_team;
+   if dev_team == DevTeam::Shown {
+      root = b.push_div(root, dev_team_card(b));
+   }
+   root = b.push_div(root, b.divider());
+   root = section(
+      b,
+      root,
+      "Client Settings",
+      "How Ivycord behaves and starts with Discord.",
+   );
    root = b.push_div(root, developer_card(b));
-   root = heading(b, root, "Startup");
    root = b.push_div(root, startup_card(b));
    root
 }
 
-/// A muted heading above a card, so a long tab reads as groups.
-fn heading(b: &Builder, mut root: RawDiv, title: &str) -> RawDiv {
-   if let Some(label) = b.text_line_weighted(title, b.theme.muted, 13.0, Some(600.0)) {
+/// A section's title and the line under it.
+fn section(b: &Builder, mut root: RawDiv, title: &str, about: &str) -> RawDiv {
+   if let Some(label) = b.text_line_weighted(title, b.theme.text, 16.0, Some(600.0)) {
       root = b.push_div(root, label);
    }
+   if let Some(line) = b.text_line(about, b.theme.muted, 13.0) {
+      root = b.push_div(root, line);
+   }
    root
+}
+
+/// Six tiles in two rows of three, like Nightcord's quick actions. Discord
+/// Server waits greyed out until Ivycord has one.
+fn quick_actions(b: &Builder) -> RawDiv {
+   let tiles = [
+      (CODE_SVG, "Source Code", Some(Action::OpenLink(SOURCE))),
+      (TAG_SVG, "Releases", Some(Action::OpenLink(RELEASES))),
+      (RELOAD_SVG, "Quick Reload", Some(Action::ReloadAll)),
+      (HEART_SVG, "Contribute", Some(Action::OpenLink(ISSUES))),
+      (CROWN_SVG, "DEV Team", Some(Action::ToggleDevTeam)),
+      (CHAT_SVG, "Discord Server", None),
+   ];
+   let mut card = b.card(8.0, 8.0, 8.0, 0.20);
+   let mut row = b.h_row(8.0, false);
+   for (index, (svg, label, action)) in tiles.into_iter().enumerate() {
+      if let Some(tile) = tile(b, svg, label, action) {
+         row = b.push_div(row, tile);
+      }
+      if index % 3 == 2 {
+         card = b.push_div(card, row);
+         row = b.h_row(8.0, false);
+      }
+   }
+   card
+}
+
+/// One quick action: an icon and a label on a filled pill, pressable unless
+/// `action` is none.
+fn tile(b: &Builder, svg: &str, label: &str, action: Option<Action>) -> Option<RawDiv> {
+   let color = if action.is_some() {
+      b.theme.text
+   } else {
+      Theme::alpha(b.theme.muted, 0.55)
+   };
+   let fill = Theme::alpha(b.theme.muted, if action.is_some() { 0.16 } else { 0.08 });
+   let mut pill = b.h_row(8.0, false);
+   b.style_div(&mut pill, |s| {
+      s.set(s.at.justify_content, JUSTIFY_CENTER);
+      s.length(s.at.size[0], fraction(1.0 / 3.0));
+      s.lengths(&s.at.corner_radii, gpui_px(8.0));
+      s.pad_xy(12.0, 10.0);
+      s.solid_background(fill);
+   });
+   if let (Some(svgs), Some(path)) = (SVG.get(), crate::icons::register(svg)) {
+      let mut icon = svg_icon(b, svgs, path, gpui_px(22.0), color);
+      b.push_any(&mut pill, &mut icon);
+   }
+   pill = b.push_div(pill, b.text_line_weighted(label, color, 14.0, Some(500.0))?);
+   Some(match action {
+      Some(action) => b.clickable(pill, action),
+      None => pill,
+   })
+}
+
+/// The creator's card: picture, name and username, and role, at half width
+/// like Nightcord's two-column DEV Team grid.
+fn dev_team_card(b: &Builder) -> RawDiv {
+   let mut card = b.card(0.0, 12.0, 8.0, 0.20);
+   b.style_div(&mut card, |s| s.length(s.at.size[0], fraction(0.5)));
+   let mut row = b.h_row(12.0, false);
+   if let Some(path) = crate::icons::register_asset("ivy-avatar.png", AVATAR)
+      && let Some(mut picture) = image_any(path, AVATAR_PX, AVATAR_PX, AVATAR_PX / 2.0)
+   {
+      b.push_any(&mut row, &mut picture);
+   }
+   let mut names = b.v_stack(2.0);
+   b.style_div(&mut names, |s| s.length(s.at.size[0], fraction(1.0)));
+   let mut top = b.h_row(8.0, true);
+   for (text, size) in [("ivy", 14.0), ("Creator", 12.0)] {
+      if let Some(line) = b.text_line_weighted(text, b.theme.text, size, Some(700.0)) {
+         top = b.push_div(top, line);
+      }
+   }
+   names = b.push_div(names, top);
+   if let Some(handle) = b.text_line("@claudeskids", b.theme.muted, 12.0) {
+      names = b.push_div(names, handle);
+   }
+   row = b.push_div(row, names);
+   b.push_div(card, row)
 }
 
 /// Discord's staff switches, Ivycord's developer mode, and the runtime
@@ -184,8 +318,8 @@ fn startup_card(b: &Builder) -> RawDiv {
    start_card
 }
 
-/// Ivycord's own update check, Discord's own update on Windows and Linux, then the
-/// server invite.
+/// Ivycord's own update check and release channel, and Discord's own update
+/// on Windows and Linux.
 pub(super) fn updater_card(b: &Builder) -> RawDiv {
    let (desc, button, variant, action) = update_state();
    let mut card = b.card(10.0, 16.0, 8.0, 0.20);
@@ -216,7 +350,6 @@ pub(super) fn updater_card(b: &Builder) -> RawDiv {
    if let Some(row) = discord_info_row(b) {
       card = b.push_div(b.push_div(card, b.divider()), row);
    }
-   card = b.push_div(b.push_div(card, b.divider()), server_row(b));
    card
 }
 
@@ -639,18 +772,6 @@ fn discord_info_row(b: &Builder) -> Option<RawDiv> {
    };
    let line = pins.summary(crate::discord_version::installed().as_deref());
    (!line.is_empty()).then(|| b.text_block("Discord", &line))
-}
-
-fn server_row(b: &Builder) -> RawDiv {
-   b.action_row(
-      "ivycord-join-server",
-      "Ivycord Discord Server",
-      "Get help, report bugs, and follow new releases.",
-      "Join Server",
-      BtnVariant::Secondary,
-      BtnSize::Medium,
-      Action::JoinServer,
-   )
 }
 
 fn update_state() -> (String, &'static str, BtnVariant, Action) {

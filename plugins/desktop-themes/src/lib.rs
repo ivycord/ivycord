@@ -127,6 +127,7 @@ struct DesktopThemes;
    grants: [],
    description: "Live .theme.css themes on Desktop Phoenix",
    version: "0.2.0",
+   unlisted: true,
    author: "sh-ayu",
 )]
 impl Plugin for DesktopThemes {

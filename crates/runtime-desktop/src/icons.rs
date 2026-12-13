@@ -69,6 +69,25 @@ pub fn register(svg: &str) -> Option<&'static str> {
    Some(path)
 }
 
+/// Files `bytes` (an image Ivycord draws with GPUI's `img()`, like the
+/// credits avatar) under `name` and returns its asset path, or nothing when
+/// the loader isn't hooked.
+pub fn register_asset(name: &str, bytes: &[u8]) -> Option<&'static str> {
+   ORIG_LOAD.get()?;
+   if bytes.is_empty() {
+      return None;
+   }
+   let path = format!("{PREFIX}{name}");
+   let mut icons = ICONS.write().unwrap_or_else(PoisonError::into_inner);
+   if let Some((&known, _)) = icons.get_key_value(path.as_str()) {
+      return Some(known);
+   }
+   let path = gpui::intern_str(&path);
+   icons.insert(path, bytes.into());
+   drop(icons);
+   Some(path)
+}
+
 /// The asset path GPUI's `svg()` draws `icon` from: a plugin's SVG source
 /// filed by [`register`], or one of Discord's own `icons/<Name>.svg` Mana
 /// icons. URL icons have none.

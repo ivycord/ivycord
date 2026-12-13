@@ -581,6 +581,14 @@ struct UiState {
    catalog_installed:   Installed,
    #[cfg(any(windows, target_os = "linux"))]
    manifest_open:       bool,
+   dev_team:            DevTeam,
+}
+
+/// Whether the Ivycord tab shows the DEV Team card under its tile.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DevTeam {
+   Shown,
+   Hidden,
 }
 
 /// The release this build belongs to. `update::VERSION` is the build stamp
@@ -613,6 +621,7 @@ impl Default for UiState {
          catalog_installed:   Installed::Shown,
          #[cfg(any(windows, target_os = "linux"))]
          manifest_open:       false,
+         dev_team:            DevTeam::Hidden,
       }
    }
 }
@@ -648,7 +657,9 @@ enum Action {
    ReloadAll,
    SetAllPlugins(bool),
    OpenDevTools,
-   JoinServer,
+   /// Opens a web page in the system browser.
+   OpenLink(&'static str),
+   ToggleDevTeam,
    CheckUpdates,
    ApplyUpdates,
    RestartIvycord,
@@ -867,10 +878,17 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
          Action::ReloadAll => phoenix_runtime::reload_all(),
          Action::SetAllPlugins(on) => set_all_plugins(on),
          Action::OpenDevTools => phoenix_ui_desktop::open_devtools(),
-         Action::JoinServer => {
-            if let Err(err) = phoenix_ui_desktop::open_url(general::SERVER_INVITE) {
-               log::warn!("ivycord: open invite: {err}");
+         Action::OpenLink(url) => {
+            if let Err(err) = phoenix_ui_desktop::open_url(url) {
+               log::warn!("ivycord: open {url}: {err}");
             }
+         },
+         Action::ToggleDevTeam => {
+            let mut ui = UI_STATE.lock().unwrap_or_else(PoisonError::into_inner);
+            ui.dev_team = match ui.dev_team {
+               DevTeam::Shown => DevTeam::Hidden,
+               DevTeam::Hidden => DevTeam::Shown,
+            };
          },
          Action::ChannelStep(ChannelStep::Download) => crate::channel_gate::download(),
          Action::ChannelStep(ChannelStep::Cancel) => crate::channel_gate::cancel(),

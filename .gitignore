@@ -45,6 +45,7 @@
 !crates/runtime/phoenix.d.ts
 !crates/ui-desktop/src/dashboard.html
 !crates/ui-desktop/src/tools.ivycord.Ivycord.png
+!crates/runtime-desktop/src/ivy-avatar.png
 !crates/themes/src/mobile/*.in
 !crates/themes/tests/
 !crates/themes/tests/*.rs
