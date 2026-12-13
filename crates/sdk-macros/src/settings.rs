@@ -81,7 +81,7 @@ impl Setting {
             } else if meta.path.is_ident("tweak") {
                let tweak: syn::Ident = meta.value()?.parse()?;
                setting.holds =
-                  Some(quote!(Tweak(::sunbird_sdk::Tweak::#tweak.name().to_owned())));
+                  Some(quote!(Tweak(::ivycord_sdk::Tweak::#tweak.name().to_owned())));
             } else if meta.path.is_ident("hide") {
                let id: LitStr = meta.value()?.parse()?;
                setting.holds = Some(quote!(Hide(#id.to_owned())));

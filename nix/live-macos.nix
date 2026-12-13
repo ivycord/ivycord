@@ -1,4 +1,4 @@
-# Starts the pinned Discord for macOS with Sunbird's loader in a Tart guest, signed into the
+# Starts the pinned Discord for macOS with Ivycord's loader in a Tart guest, signed into the
 # account of plugin-harness's Discord, and runs `plugin-harness live` inside the guest. Discord's
 # own names resolve to the guest itself, where ssh forwards them to a TLS proxy in front of the
 # harness on the builder.
@@ -18,7 +18,7 @@ let
   image = "ghcr.io/cirruslabs/macos-tahoe-vanilla@sha256:eeec54bfe1f076e27786c5d92b89187a05b1d109b5071eb2dcdf02d596e34640";
   ssh = "sshpass -p admin ssh -F /dev/null -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o PubkeyAuthentication=no";
 in
-pkgs.runCommand "sunbird-live-macos-aarch64-${version}"
+pkgs.runCommand "ivycord-live-macos-aarch64-${version}"
   {
     nativeBuildInputs = [
       pkgs.brotli
@@ -51,7 +51,7 @@ pkgs.runCommand "sunbird-live-macos-aarch64-${version}"
     cp -r ${plugins}/plugins live/plugins
 
     # nix/live-macos/guests.sh on the builder boots the guest, since no build may.
-    ask=/Users/Shared/sunbird-live/asks/$$-$RANDOM
+    ask=/Users/Shared/ivycord-live/asks/$$-$RANDOM
     mkdir -m 777 $ask
     trap 'touch $ask/done; kill $(jobs -p) 2> /dev/null' EXIT
     echo ${image} > $ask/image

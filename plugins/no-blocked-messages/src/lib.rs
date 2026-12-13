@@ -32,12 +32,12 @@ use sunbird::plugin::{
       sql,
    },
 };
-use sunbird_sdk::{
+use ivycord_sdk::{
    Api,
    Event,
 };
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "applyToIgnored",
@@ -49,7 +49,7 @@ struct Options {
    apply_to_ignored: bool,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, PartialEq, Eq, ivycord_sdk::Tag)]
 enum Hook {
    MessageCreate,
    MessageUpdate,
@@ -73,7 +73,7 @@ thread_local! {
    static INTERCEPTORS: RefCell<Vec<Interceptor>> = const { RefCell::new(Vec::new()) };
 }
 
-#[derive(sunbird_sdk::ToJson)]
+#[derive(ivycord_sdk::ToJson)]
 struct Cache {
    blocked: Vec<String>,
    ignored: Vec<String>,
@@ -435,7 +435,7 @@ async fn full_page(channel_path: &str, direction: &str, page: &[Value]) -> Optio
 
 struct NoBlockedMessages;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
       grants: [rewrite, discord_write],
    description: "Hides messages from blocked (and optionally ignored) users completely",
    version: "1.2.0",

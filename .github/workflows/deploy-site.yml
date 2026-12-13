@@ -1,5 +1,5 @@
 name: deploy-site
-# The only workflow that deploys assets.sunbird.tools. It builds nothing: it
+# The only workflow that deploys ivycord.github.io. It builds nothing: it
 # serves the latest release's site.tar.gz at the root and the prerelease-build
 # release's under /prerelease/ (scripts/assemble-site.sh), so any run
 # publishes the current state of both channels.
@@ -9,6 +9,8 @@ name: deploy-site
 # send a repository dispatch, because their token can write contents and not
 # actions.
 on:
+  # release.yml calls it once a new release holds its archive.
+  workflow_call:
   workflow_dispatch:
   repository_dispatch:
     types: [deploy-site]

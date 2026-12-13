@@ -122,7 +122,7 @@ thread_local! {
 
 struct ReverseImageSearch;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    grants: [http],
    description: "Searches the web for an image in a message, from the message menu",
    version: "1.0.0",

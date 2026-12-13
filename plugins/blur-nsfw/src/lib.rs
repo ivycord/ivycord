@@ -33,12 +33,12 @@ use sunbird::plugin::{
    rewrite::intercept,
    stores::sql,
 };
-use sunbird_sdk::{
+use ivycord_sdk::{
    Api,
    Event,
 };
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "blurImages",
@@ -70,7 +70,7 @@ struct Options {
    ignore_own_messages: bool,
 }
 
-#[derive(Clone, Copy, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, ivycord_sdk::Tag)]
 enum Hook {
    MessageCreate,
    MessageUpdate,
@@ -343,7 +343,7 @@ fn cache_ids(rows: &sunbird::plugin::stores::Rows) -> Vec<u64> {
 
 struct BlurNsfw;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
       grants: [rewrite, discord_write],
    description: "Blurs images, videos, and GIFs in NSFW channels until clicked",
    version: "0.3.1",

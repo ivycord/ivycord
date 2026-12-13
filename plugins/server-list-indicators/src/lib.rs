@@ -31,18 +31,18 @@ use sunbird::plugin::{
       mount,
    },
 };
-use sunbird_sdk::{
+use ivycord_sdk::{
    Event as Gateway,
    Slot,
 };
 
-#[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, PartialEq, Eq, ivycord_sdk::Tag)]
 enum Hook {
    Button,
    Presence,
 }
 
-#[derive(Clone, Copy, sunbird_sdk::Choice)]
+#[derive(Clone, Copy, ivycord_sdk::Choice)]
 enum Mode {
    #[choice(value = "friends", label = "Online friends")]
    Friends,
@@ -52,7 +52,7 @@ enum Mode {
    Both,
 }
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(key = "mode", title = "Show in server list", default = Mode::Friends)]
    mode: Mode,
@@ -120,7 +120,7 @@ async fn refresh() {
 
 struct ServerListIndicators;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    platform: "desktop",
    grants: [gateway],
    settings: Options,

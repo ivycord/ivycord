@@ -30,12 +30,12 @@ use sunbird::plugin::{
       decorate,
    },
 };
-use sunbird_sdk::{
+use ivycord_sdk::{
    Decoration,
    Event,
 };
 
-#[derive(Clone, Copy, sunbird_sdk::Choice)]
+#[derive(Clone, Copy, ivycord_sdk::Choice)]
 enum Service {
    #[choice(value = "google", label = "Google Translate")]
    Google,
@@ -48,7 +48,7 @@ enum Service {
    KagiBest,
 }
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "channels",
@@ -79,39 +79,39 @@ struct Options {
 const GOOGLE_KEY: &str = "AIzaSyDLEeFI5OtFBwYBIoK_jj5m32rZK5CkCXA";
 const MAX_NOTES: usize = 512;
 
-#[derive(sunbird_sdk::FromJson)]
+#[derive(ivycord_sdk::FromJson)]
 struct SupportedLanguages {
    #[json(rename = "sourceLanguages", default)]
    source_languages: Vec<SourceLanguage>,
 }
 
-#[derive(sunbird_sdk::FromJson)]
+#[derive(ivycord_sdk::FromJson)]
 struct SourceLanguage {
    language: String,
    name:     String,
 }
 
-#[derive(sunbird_sdk::FromJson)]
+#[derive(ivycord_sdk::FromJson)]
 struct GoogleResponse {
    translation:     String,
    #[json(rename = "sourceLanguage")]
    source_language: String,
 }
 
-#[derive(sunbird_sdk::FromJson)]
+#[derive(ivycord_sdk::FromJson)]
 struct KagiResponse {
    translation:       String,
    #[json(rename = "detected_language")]
    detected_language: Option<KagiLanguage>,
 }
 
-#[derive(sunbird_sdk::FromJson)]
+#[derive(ivycord_sdk::FromJson)]
 struct KagiLanguage {
    iso:   String,
    label: String,
 }
 
-#[derive(sunbird_sdk::ToJson)]
+#[derive(ivycord_sdk::ToJson)]
 struct KagiBody {
    text:            String,
    #[json(rename = "source_lang")]
@@ -352,7 +352,7 @@ async fn translate_message(id: u64, content: &str, quiet: bool) {
 
 struct Translate;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    settings: Options,
    grants: [gateway, http],
    description: "Translates messages from the message menu, or every message in selected channels, using Kagi or Google",

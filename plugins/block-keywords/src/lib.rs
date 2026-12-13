@@ -38,7 +38,7 @@ use sunbird::plugin::{
    rewrite::intercept,
    ui::toast,
 };
-use sunbird_sdk::{
+use ivycord_sdk::{
    Api,
    Event,
 };
@@ -47,7 +47,7 @@ const OWN_MESSAGES_MAX: usize = 512;
 const TOP_UP_PAGES: usize = 3;
 const TOP_UP_BUDGET_MS: u64 = 2500;
 
-#[derive(Clone, sunbird_sdk::Settings)]
+#[derive(Clone, ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "blockedWords",
@@ -437,7 +437,7 @@ async fn full_page(
    Some(kept)
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, PartialEq, Eq, ivycord_sdk::Tag)]
 enum Hook {
    MessageCreate,
    MessageUpdate,
@@ -447,7 +447,7 @@ enum Hook {
 
 struct BlockKeywords;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    tags: Hook,
    settings: Options,
    grants: [rewrite, discord_write],

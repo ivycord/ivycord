@@ -31,12 +31,12 @@ use sunbird::plugin::{
    },
    rewrite::enqueue_update,
 };
-use sunbird_sdk::{
+use ivycord_sdk::{
    Api,
    Event,
 };
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "titles",
@@ -54,7 +54,7 @@ struct Options {
    thumbnails: bool,
 }
 
-#[derive(sunbird_sdk::FromJson)]
+#[derive(ivycord_sdk::FromJson)]
 struct Branding {
    #[json(default)]
    titles:     Vec<CrowdTitle>,
@@ -62,7 +62,7 @@ struct Branding {
    thumbnails: Vec<CrowdThumbnail>,
 }
 
-#[derive(sunbird_sdk::FromJson)]
+#[derive(ivycord_sdk::FromJson)]
 struct CrowdTitle {
    title:    String,
    original: bool,
@@ -76,7 +76,7 @@ impl CrowdTitle {
    }
 }
 
-#[derive(sunbird_sdk::FromJson)]
+#[derive(ivycord_sdk::FromJson)]
 struct CrowdThumbnail {
    /// Seconds into the video, fractional.
    timestamp: Option<f64>,
@@ -276,7 +276,7 @@ async fn rebrand(message: &Message) {
 
 struct Dearrow;
 
-#[sunbird_sdk::plugin(settings: Options, grants: [rewrite, discord_write, http], description: "Replaces YouTube titles and thumbnails in embeds using DeArrow", version: "0.2.1", author: "amaanq")]
+#[ivycord_sdk::plugin(settings: Options, grants: [rewrite, discord_write, http], description: "Replaces YouTube titles and thumbnails in embeds using DeArrow", version: "0.2.1", author: "amaanq")]
 impl Plugin for Dearrow {
    async fn init() -> Result<(), String> {
       let all = || {

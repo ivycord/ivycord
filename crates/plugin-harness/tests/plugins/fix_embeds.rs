@@ -24,7 +24,7 @@ scenario!(prefers_a_custom_mirror, |app| {
    app.setting("customTwitterDomain").text("example.org");
 
    assert_eq!(
-      app.send("https://twitter.com/sunbird/status/1").as_deref(),
-      Some("https://example.org/sunbird/status/1")
+      app.send("https://twitter.com/ivycord/status/1").as_deref(),
+      Some("https://example.org/ivycord/status/1")
    );
 });

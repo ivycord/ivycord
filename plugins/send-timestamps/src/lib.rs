@@ -82,7 +82,7 @@ fn stamp(text: &str) -> Option<String> {
 
 struct SendTimestamps;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    grants: [messages],
    description: "Turns a time in backticks, like `13:37` or `1:37pm`, into a Discord timestamp when you send it",
    version: "1.0.0",

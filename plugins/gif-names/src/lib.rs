@@ -69,7 +69,7 @@ use sunbird::plugin::{
    },
 };
 
-#[derive(Clone, sunbird_sdk::ToJson)]
+#[derive(Clone, ivycord_sdk::ToJson)]
 struct Gif {
    name:    String,
    /// What a message sends, like a Tenor page or a GIF attachment's link.
@@ -86,7 +86,7 @@ struct Gif {
 const STORED: &str = "gifs";
 const LONGEST_NAME: usize = 32;
 
-#[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, PartialEq, Eq, ivycord_sdk::Tag)]
 enum Hook {
    Naming,
    GifCommand,
@@ -753,7 +753,7 @@ struct GifNames;
 
 // Replacing a name may introduce a Tenor or other off-Discord URL into outgoing
 // text.
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    grants: [messages, http],
    description: "Names your GIFs so :name: in a message sends them, with a library of every name",
    version: "1.0.1",

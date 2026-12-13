@@ -30,9 +30,9 @@ use sunbird::plugin::{
    },
    storage,
 };
-use sunbird_sdk::Api;
+use ivycord_sdk::Api;
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "showCustom",
@@ -90,7 +90,7 @@ const PROVIDER_NAMES: [(&str, &str); 17] = [
    ("bunny", "Bunny"),
 ];
 
-#[derive(sunbird_sdk::FromJson, sunbird_sdk::ToJson)]
+#[derive(ivycord_sdk::FromJson, ivycord_sdk::ToJson)]
 struct BadgeEntry {
    #[json(rename = "mod", skip_if_none)]
    mod_name: Option<String>,
@@ -227,7 +227,7 @@ fn parse_badges(entries: &[BadgeEntry], badge_vault: bool) -> Vec<Badge> {
    badges
 }
 
-#[derive(sunbird_sdk::ToJson)]
+#[derive(ivycord_sdk::ToJson)]
 struct ProfileBadge {
    id:              String,
    description:     String,
@@ -235,7 +235,7 @@ struct ProfileBadge {
    simple_icon_url: String,
 }
 
-#[derive(sunbird_sdk::ToJson)]
+#[derive(ivycord_sdk::ToJson)]
 struct BadgesEntry {
    badge_id:                  u64,
    name:                      String,
@@ -294,13 +294,13 @@ fn role_badge(name: &str) -> bool {
    false
 }
 
-#[derive(sunbird_sdk::FromJson, sunbird_sdk::ToJson)]
+#[derive(ivycord_sdk::FromJson, ivycord_sdk::ToJson)]
 struct Cache {
    at:    u64,
    users: BTreeMap<String, Vec<BadgeEntry>>,
 }
 
-#[derive(sunbird_sdk::FromJson)]
+#[derive(ivycord_sdk::FromJson)]
 struct ApiResponse {
    users: BTreeMap<String, Vec<BadgeEntry>>,
 }
@@ -430,7 +430,7 @@ fn show_custom() -> bool {
 
 struct GlobalBadges;
 
-#[sunbird_sdk::plugin(settings: Options, grants: [discord_write, http], description: "Shows user badges from other Discord client mods on profiles", version: "0.5.8", author: "iFlex0x, wolfieeeeeeee", warning: "Fetches badges from Equibadges (badges.equicord.org)")]
+#[ivycord_sdk::plugin(settings: Options, grants: [discord_write, http], description: "Shows user badges from other Discord client mods on profiles", version: "0.5.8", author: "iFlex0x, wolfieeeeeeee", warning: "Fetches badges from Equibadges (badges.equicord.org)")]
 impl Plugin for GlobalBadges {
    async fn init() -> Result<(), String> {
       read_cache();

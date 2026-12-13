@@ -1,8 +1,8 @@
-//! Sunbird stylesheets and JSON manifests painted into Phoenix mobile color
+//! Ivycord stylesheets and JSON manifests painted into Phoenix mobile color
 //! tables.
 //!
 //! Theming is [`Off`] on a build whose tables are not found or do not fit the
-//! slot list Sunbird ships, and every other part of Sunbird runs as before.
+//! slot list Ivycord ships, and every other part of Ivycord runs as before.
 //! Painting always starts from Phoenix's stock colors, so applying the same
 //! theme twice changes nothing and no theme is exactly stock.
 
@@ -100,7 +100,7 @@ fn ready() -> Result<&'static Tables, Off> {
    match TABLES.get() {
       Some(Ok(tables)) => Ok(tables),
       Some(Err(off)) => Err(off.clone()),
-      None => Err(Off::NotFound("Sunbird has not started".to_owned())),
+      None => Err(Off::NotFound("Ivycord has not started".to_owned())),
    }
 }
 

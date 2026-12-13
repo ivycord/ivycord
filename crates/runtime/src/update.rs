@@ -40,24 +40,24 @@ use crate::{
 };
 /// This build's version, `<UTC commit date>-<short hash>` (`build.rs`).
 pub const VERSION: &str = env!("PHOENIX_VERSION");
-pub const SITE: &str = "https://sunbird.tools/";
+pub const SITE: &str = "https://github.com/ivycord/ivycord/";
 /// The stable channel's assets. Every channel's URL is built from this by
 /// [`Channel::assets`]; use [`assets`] for the running install's.
-pub const ASSETS: &str = "https://assets.sunbird.tools/";
+pub const ASSETS: &str = "https://ivycord.github.io/ivycord/";
 /// The released Windows launchers. Google Safe Browsing flagged the whole site
 /// for serving them unsigned, so GitHub serves them until they are signed.
-pub const RELEASES: &str = "https://github.com/sunbird-tools/sunbird/releases/latest/download/";
+pub const RELEASES: &str = "https://github.com/ivycord/ivycord/releases/latest/download/";
 /// The worker serves `web/discord.json` from main between site releases.
 /// Stable reads it until its archive holds a `discord.json`
 /// ([`discord_builds`]), and stable phones always do
 /// ([`Channel::android_builds`]).
-pub const DISCORD_BUILDS: &str = "https://update.sunbird.tools/discord.json";
+pub const DISCORD_BUILDS: &str = "https://raw.githubusercontent.com/ivycord/ivycord/main/web/discord.json";
 
 /// Where `bundle-plugins.ts` reads the version from the loader the site ships.
 #[used]
 static MARKER: &str = concat!("phoenix-version:", env!("PHOENIX_VERSION"), ";");
 
-/// Where an install takes Sunbird from. The site serves each channel's
+/// Where an install takes Ivycord from. The site serves each channel's
 /// `version.json`, loaders and plugins under its own path, and the launchers
 /// read the same `channel=` line of `launcher.conf` this does.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -73,7 +73,7 @@ pub enum Channel {
 impl Channel {
    pub const ALL: [Self; 2] = [Self::Stable, Self::Prerelease];
 
-   /// The name `launcher.conf` and `SUNBIRD_CHANNEL` use.
+   /// The name `launcher.conf` and `IVYCORD_CHANNEL` use.
    #[must_use]
    pub const fn name(self) -> &'static str {
       match self {
@@ -384,10 +384,10 @@ impl Site {
             .map_err(|e| e.to_string());
       }
       if self.registry.names.contains(name) {
-         return Err(format!("{name} is incompatible with this Sunbird build"));
+         return Err(format!("{name} is incompatible with this Ivycord build"));
       }
       if outdated(&self.loader) {
-         return Err(format!("update Sunbird to {} first", self.loader));
+         return Err(format!("update Ivycord to {} first", self.loader));
       }
       if let Some(&crc) = self.wasm_plugins.get(name) {
          download_component(name, Some(crc)).map(crate::Code::Wasm)
@@ -812,7 +812,7 @@ fn needs_newer_loader(name: &str, wasm: bool, crc: u32) -> bool {
          let newer = min.as_deref().is_some_and(outdated);
          if newer {
             log::info!(
-               "{name}'s update needs Sunbird {min:?}, held back on this development build"
+               "{name}'s update needs Ivycord {min:?}, held back on this development build"
             );
          }
          newer
@@ -964,8 +964,8 @@ pub fn check_now() {
             let (line, toast) = loader_updates().development_note().map_or_else(
                || {
                   (
-                     format!("Sunbird {VERSION} is up to date."),
-                     "Sunbird is up to date",
+                     format!("Ivycord {VERSION} is up to date."),
+                     "Ivycord is up to date",
                   )
                },
                |note| {
@@ -1007,7 +1007,7 @@ pub fn apply() {
       let Some(update) = update else {
          log::info!("update apply: up to date ({VERSION})");
          drop(slot);
-         crate::toast("Sunbird is up to date");
+         crate::toast("Ivycord is up to date");
          return;
       };
       // The site's plugins are built against its loader and can call API this
@@ -1020,7 +1020,7 @@ pub fn apply() {
             return;
          }
          let msg = format!(
-            "Sunbird {version} is available, {}.",
+            "Ivycord {version} is available, {}.",
             platform.loader_update_hint()
          );
          slot.finish(Some(msg.clone()));
@@ -1167,7 +1167,7 @@ fn install_update(
       && let Some(min) = crate::Header::from(source.as_str()).min_sunbird
       && outdated(&min)
    {
-      return Err(format!("needs Sunbird {min}, update Sunbird first"));
+      return Err(format!("needs Ivycord {min}, update Ivycord first"));
    }
    let adds = vet(name, &fetched)?;
    if !adds.is_empty() && !allow(&adds) {
@@ -1497,7 +1497,7 @@ mod tests {
          .unwrap()
          .as_nanos();
       let home = std::env::temp_dir()
-         .join(format!("sunbird-stage-{}-{stamp}-{n}", std::process::id()));
+         .join(format!("ivycord-stage-{}-{stamp}-{n}", std::process::id()));
       fs::create_dir_all(home.join(STAGED)).unwrap();
       home
    }
@@ -1563,10 +1563,10 @@ mod tests {
    #[test]
    fn reads_launcher_crcs() {
       let site = serde_json::from_str::<Site>(
-         r#"{"loader": "1", "launcher_crcs": {"sunbird-linux.sh": 42}, "plugins": {}}"#,
+         r#"{"loader": "1", "launcher_crcs": {"ivycord-linux.sh": 42}, "plugins": {}}"#,
       )
       .unwrap();
-      assert_eq!(site.launcher_crcs.get("sunbird-linux.sh"), Some(&42));
+      assert_eq!(site.launcher_crcs.get("ivycord-linux.sh"), Some(&42));
       let old = serde_json::from_str::<Site>(r#"{"loader": "1", "plugins": {}}"#).unwrap();
       assert!(old.launcher_crcs.is_empty() && old.loader_crcs.is_empty());
    }
@@ -1597,7 +1597,7 @@ mod tests {
       assert_eq!(Channel::Stable.assets(), ASSETS);
       assert_eq!(
          Channel::Prerelease.assets(),
-         "https://assets.sunbird.tools/prerelease/"
+         "https://ivycord.github.io/ivycord/prerelease/"
       );
    }
 
@@ -1606,16 +1606,16 @@ mod tests {
       use crate::fetch::FetchError;
       assert_eq!(
          Channel::Stable.discord_builds(),
-         "https://assets.sunbird.tools/discord.json"
+         "https://ivycord.github.io/ivycord/discord.json"
       );
       assert_eq!(
          Channel::Prerelease.discord_builds(),
-         "https://assets.sunbird.tools/prerelease/discord.json"
+         "https://ivycord.github.io/ivycord/prerelease/discord.json"
       );
       assert_eq!(Channel::Stable.android_builds(), DISCORD_BUILDS);
       assert_eq!(
          Channel::Prerelease.android_builds(),
-         "https://assets.sunbird.tools/prerelease/discord.json"
+         "https://ivycord.github.io/ivycord/prerelease/discord.json"
       );
       let asked = Mutex::new(Vec::new());
       // A site that answers `missing` with `status` and every other URL with
@@ -1647,7 +1647,7 @@ mod tests {
          assert_eq!(take(), [url]);
       }
       // Stable's archive from before it had one.
-      let stable_url: &'static str = "https://assets.sunbird.tools/discord.json";
+      let stable_url: &'static str = "https://ivycord.github.io/ivycord/discord.json";
       assert_eq!(
          discord_builds_with(Channel::Stable, site(stable_url, 404)).unwrap(),
          DISCORD_BUILDS.as_bytes()
@@ -1656,7 +1656,7 @@ mod tests {
       // Only a missing copy falls back, and only on stable.
       assert!(discord_builds_with(Channel::Stable, site(stable_url, 503)).is_err());
       assert_eq!(take(), [stable]);
-      let prerelease_url: &'static str = "https://assets.sunbird.tools/prerelease/discord.json";
+      let prerelease_url: &'static str = "https://ivycord.github.io/ivycord/prerelease/discord.json";
       assert!(discord_builds_with(Channel::Prerelease, site(prerelease_url, 404)).is_err());
       assert_eq!(take(), [prerelease]);
    }

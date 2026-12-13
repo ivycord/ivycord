@@ -11,7 +11,7 @@ use sunbird::plugin::{
    },
 };
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "reply",
@@ -36,7 +36,7 @@ struct Options {
    modifier: Modifier,
 }
 
-#[derive(Clone, Copy, sunbird_sdk::Choice)]
+#[derive(Clone, Copy, ivycord_sdk::Choice)]
 enum Modifier {
    #[choice(value = "none", label = "None")]
    None,
@@ -63,7 +63,7 @@ thread_local! {
 
 struct Taptap;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    settings: Options,
    grants: [],
    description: "Double-tap a message to reply, or your own to edit",

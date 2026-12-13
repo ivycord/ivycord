@@ -13,7 +13,7 @@ use sunbird::plugin::{
    },
 };
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "windowMs",
@@ -39,7 +39,7 @@ thread_local! {
 
 struct DoubleClickVoiceChannel;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    platform: "desktop",
    settings: Options,
    grants: [],

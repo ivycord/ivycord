@@ -36,14 +36,14 @@ use sunbird::plugin::{
       mount,
    },
 };
-use sunbird_sdk::{
+use ivycord_sdk::{
    Api,
    Slot,
 };
 
 const KEY: &str = "enabled";
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "enabled",
@@ -149,7 +149,7 @@ fn set(on: bool) {
 
 struct SilentTyping;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    settings: Options,
    grants: [discord_write],
    description: "Prevents Discord from sending typing indicators",

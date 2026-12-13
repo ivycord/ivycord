@@ -83,13 +83,13 @@ use sunbird::plugin::{
       toast,
    },
 };
-use sunbird_sdk::{
+use ivycord_sdk::{
    Decoration,
    Event as GatewayEvent,
    Slot,
 };
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "shout",
@@ -114,7 +114,7 @@ struct Options {
    every:  f64,
 }
 
-#[derive(Clone, Copy, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, ivycord_sdk::Tag)]
 enum Hook {
    Incoming,
    Header,
@@ -441,7 +441,7 @@ fn text(text: String) -> Rendered {
 
 struct Example;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    tags: Hook,
    settings: Options,
    grants: [rewrite, messages],

@@ -1,4 +1,4 @@
-//! `#[sunbird_sdk::plugin(..)]` on a plugin's `impl Plugin` sets up the crate:
+//! `#[ivycord_sdk::plugin(..)]` on a plugin's `impl Plugin` sets up the crate:
 //!
 //! - its world, `sunbird:plugin/base` plus one `with-*` world per grant, so the
 //!   component imports exactly the interfaces its grants allow, and an export
@@ -10,7 +10,7 @@
 //! ```ignore
 //! struct ClearUrls;
 //!
-//! #[sunbird_sdk::plugin(
+//! #[ivycord_sdk::plugin(
 //!    tags: Hook,
 //!    grants: [rewrite, messages],
 //!    description: "Removes tracking parameters from links",
@@ -294,7 +294,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             async fn setting_pressed(_key: String) {}
          },
          forward: quote! {
-            impl #handlers::settings_handler::Guest for SunbirdExports {
+            impl #handlers::settings_handler::Guest for IvycordExports {
                #on_change
 
                async fn on_press(key: String) {
@@ -348,7 +348,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::ui_handler::Guest for SunbirdExports {
+            impl #handlers::ui_handler::Guest for IvycordExports {
                async fn on_event(
                   tag: u32,
                   event: #handlers::ui_handler::Event,
@@ -426,7 +426,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::menu_handler::Guest for SunbirdExports {
+            impl #handlers::menu_handler::Guest for IvycordExports {
                fn menu_action_visible(
                   tag: u32,
                   target: #imports::ui::MenuTarget,
@@ -470,7 +470,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             async fn gif_action(_tag: Tag, _gif: #imports::ui::PickedGif) {}
          },
          forward: quote! {
-            impl #handlers::gif_handler::Guest for SunbirdExports {
+            impl #handlers::gif_handler::Guest for IvycordExports {
                async fn on_gif_action(tag: u32, gif: #imports::ui::PickedGif) {
                   let Ok(tag) = Tag::try_from(tag) else {
                      return;
@@ -495,7 +495,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::voice_join_handler::Guest for SunbirdExports {
+            impl #handlers::voice_join_handler::Guest for IvycordExports {
                fn on_voice_join_request(
                   tag: u32,
                   channel: u64,
@@ -520,7 +520,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             async fn account_switched(_user: u64) {}
          },
          forward: quote! {
-            impl #handlers::account_handler::Guest for SunbirdExports {
+            impl #handlers::account_handler::Guest for IvycordExports {
                async fn switched(user: u64) {
                   <#ty as Plugin>::account_switched(user).await;
                }
@@ -541,7 +541,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::commands_handler::Guest for SunbirdExports {
+            impl #handlers::commands_handler::Guest for IvycordExports {
                async fn run(
                   tag: u32,
                   args: String,
@@ -572,7 +572,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::arguments_handler::Guest for SunbirdExports {
+            impl #handlers::arguments_handler::Guest for IvycordExports {
                async fn run(
                   tag: u32,
                   arguments: Vec<#imports::commands::Argument>,
@@ -605,7 +605,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::suggestions_handler::Guest for SunbirdExports {
+            impl #handlers::suggestions_handler::Guest for IvycordExports {
                async fn suggest(
                   tag: u32,
                   parameter: String,
@@ -640,7 +640,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::invocations_handler::Guest for SunbirdExports {
+            impl #handlers::invocations_handler::Guest for IvycordExports {
                async fn run(
                   tag: u32,
                   invocation: #imports::commands::Invocation,
@@ -674,7 +674,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::option_suggestions_handler::Guest for SunbirdExports {
+            impl #handlers::option_suggestions_handler::Guest for IvycordExports {
                async fn suggest(
                   tag: u32,
                   invocation: #imports::commands::Invocation,
@@ -699,7 +699,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             async fn gateway_event(_tag: Tag, _payload: &#imports::gateway::Payload) {}
          },
          forward: quote! {
-            impl #handlers::gateway_handler::Guest for SunbirdExports {
+            impl #handlers::gateway_handler::Guest for IvycordExports {
                async fn on_event(tag: u32, payload: &#imports::gateway::Payload) {
                   let Ok(tag) = Tag::try_from(tag) else {
                      return;
@@ -722,7 +722,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::rewrite_handler::Guest for SunbirdExports {
+            impl #handlers::rewrite_handler::Guest for IvycordExports {
                fn on_event(
                   tag: u32,
                   payload: &#imports::gateway::Payload,
@@ -751,7 +751,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::gateway_send_handler::Guest for SunbirdExports {
+            impl #handlers::gateway_send_handler::Guest for IvycordExports {
                fn on_send(
                   tag: u32,
                   op: u32,
@@ -779,7 +779,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::discord_handler::Guest for SunbirdExports {
+            impl #handlers::discord_handler::Guest for IvycordExports {
                async fn on_response(
                   tag: u32,
                   request: #imports::discord::Request,
@@ -817,7 +817,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::discord_write_handler::Guest for SunbirdExports {
+            impl #handlers::discord_write_handler::Guest for IvycordExports {
                fn on_request(
                   tag: u32,
                   request: #imports::discord::Request,
@@ -871,7 +871,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
             }
          },
          forward: quote! {
-            impl #handlers::messages_handler::Guest for SunbirdExports {
+            impl #handlers::messages_handler::Guest for IvycordExports {
                fn on_send(
                   tag: u32,
                   text: String,
@@ -999,8 +999,8 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
    let json_traits = json::traits();
    let named_endpoints = discord.then(|| {
       quote! {
-         impl From<::sunbird_sdk::Api> for sunbird::plugin::discord::Endpoint {
-            fn from(api: ::sunbird_sdk::Api) -> Self {
+         impl From<::ivycord_sdk::Api> for sunbird::plugin::discord::Endpoint {
+            fn from(api: ::ivycord_sdk::Api) -> Self {
                Self::Named(api.name().to_owned())
             }
          }
@@ -1008,8 +1008,8 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
    });
 
    Ok(quote! {
-      ::sunbird_sdk::wit_bindgen::generate!({
-         runtime_path: "::sunbird_sdk::wit_bindgen::rt",
+      ::ivycord_sdk::wit_bindgen::generate!({
+         runtime_path: "::ivycord_sdk::wit_bindgen::rt",
          inline: #world,
          path: #wit,
          world: "sunbird:guest/plugin",
@@ -1019,8 +1019,8 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
       // Smallest allocator measured that stays flat on a fragmented heap
       // (lol_alloc's free list ran 2.4x slower per hook after churn).
       #[global_allocator]
-      static SUNBIRD_ALLOCATOR: ::sunbird_sdk::talc::wasm::WasmDynamicTalc =
-         ::sunbird_sdk::talc::wasm::new_wasm_dynamic_allocator();
+      static IVYCORD_ALLOCATOR: ::ivycord_sdk::talc::wasm::WasmDynamicTalc =
+         ::ivycord_sdk::talc::wasm::new_wasm_dynamic_allocator();
 
       // Lets `init` pass host errors up with `?`. The derived `Debug` would
       // add about 10 KB of formatting code to the plugin.
@@ -1058,9 +1058,9 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
 
       #[unsafe(link_section = "sunbird:manifest")]
       #[used]
-      static SUNBIRD_MANIFEST: [u8; #length] = *#bytes;
+      static IVYCORD_MANIFEST: [u8; #length] = *#bytes;
 
-      /// What handlers get as `tag`, a `#[derive(sunbird_sdk::Tag)]` enum when
+      /// What handlers get as `tag`, a `#[derive(ivycord_sdk::Tag)]` enum when
       /// the plugin passes `tags`. A tag outside it gets the handler's
       /// do-nothing answer.
       type Tag = #tags;
@@ -1078,14 +1078,14 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
          #(#items)*
       }
 
-      struct SunbirdExports;
+      struct IvycordExports;
 
-      impl #handlers::lifecycle::Guest for SunbirdExports {
+      impl #handlers::lifecycle::Guest for IvycordExports {
          async fn init() -> Result<(), String> {
             // `plugin-pack --dev` sets the cfg. Release builds abort on panic before any hook runs.
             #[allow(unexpected_cfgs)]
             {
-               #[cfg(sunbird_dev)]
+               #[cfg(ivycord_dev)]
                ::std::panic::set_hook(Box::new(|info| {
                   #imports::log::write(#imports::log::Level::Error, &info.to_string());
                }));
@@ -1104,7 +1104,7 @@ fn expand(plugin: Plugin, implemented: &[String]) -> syn::Result<proc_macro2::To
 
       #(#forwards)*
 
-      export!(SunbirdExports);
+      export!(IvycordExports);
    })
 }
 

@@ -19,12 +19,12 @@ use sunbird::plugin::{
    json::Value,
    rewrite::intercept,
 };
-use sunbird_sdk::{
+use ivycord_sdk::{
    Api,
    Event,
 };
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "keepOwn",
@@ -35,7 +35,7 @@ struct Options {
    keep_own: bool,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, PartialEq, Eq, ivycord_sdk::Tag)]
 enum Hook {
    Rewrite,
    ReadSelf,
@@ -85,7 +85,7 @@ fn strip(json: &Value) {
 
 struct NoProfileThemes;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
       grants: [rewrite, discord_write],
    description: "Strips profile themes, effects, avatar decorations, and name styles",
    version: "0.3.0",

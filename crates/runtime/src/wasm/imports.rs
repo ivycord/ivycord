@@ -184,7 +184,7 @@ impl host::Host for Guest {
       }
    }
 
-   fn sunbird_version(&mut self) -> String {
+   fn ivycord_version(&mut self) -> String {
       crate::update::VERSION.to_owned()
    }
 

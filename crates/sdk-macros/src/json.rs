@@ -205,7 +205,7 @@ pub fn traits() -> TokenStream {
    let unsigned = [quote!(u8), quote!(u16), quote!(u32), quote!(u64), quote!(usize)];
    let signed = [quote!(i8), quote!(i16), quote!(i32), quote!(i64), quote!(isize)];
    quote! {
-      /// A type read from JSON the host parsed. `#[derive(sunbird_sdk::FromJson)]`
+      /// A type read from JSON the host parsed. `#[derive(ivycord_sdk::FromJson)]`
       /// writes it for structs and unit enums.
       trait FromJson: Sized {
          fn from_json(value: sunbird::plugin::json::Value) -> Option<Self>;
@@ -328,7 +328,7 @@ pub fn traits() -> TokenStream {
          }
       }
 
-      /// A type written as JSON text. `#[derive(sunbird_sdk::ToJson)]` writes it
+      /// A type written as JSON text. `#[derive(ivycord_sdk::ToJson)]` writes it
       /// for structs and unit enums.
       trait ToJson {
          fn write_json(&self, out: &mut String);

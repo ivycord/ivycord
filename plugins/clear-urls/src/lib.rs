@@ -20,7 +20,7 @@ use sunbird::plugin::{
    },
    types::Place,
 };
-use sunbird_sdk::Event;
+use ivycord_sdk::Event;
 
 /// Tracking parameters on every host. A trailing `*` matches any suffix.
 const EVERYWHERE: &[&str] = &[
@@ -398,7 +398,7 @@ thread_local! {
 
 struct ClearUrls;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    grants: [rewrite, messages],
    description: "Removes tracking parameters from links you send and receive",
    version: "0.4.0",

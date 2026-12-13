@@ -29,7 +29,7 @@ use sunbird::plugin::{
    },
 };
 
-#[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, PartialEq, Eq, ivycord_sdk::Tag)]
 enum Hook {
    Root,
    CopyRaw,
@@ -156,7 +156,7 @@ fn show(message: &sunbird::plugin::json::Value) -> Result<(), String> {
 
 struct ViewRaw;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    grants: [],
    tags: Hook,
    description: "Opens a message's raw text and JSON in a viewer",

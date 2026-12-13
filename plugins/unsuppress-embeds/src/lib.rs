@@ -79,7 +79,7 @@ async fn toggle(message: &Message) {
 
 struct UnsuppressEmbeds;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    grants: [discord_write],
    description: "Suppresses or unsuppresses embeds on messages from the message menu",
    version: "1.0.0",

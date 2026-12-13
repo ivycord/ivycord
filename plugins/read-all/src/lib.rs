@@ -24,9 +24,9 @@ use sunbird::plugin::{
       toast,
    },
 };
-use sunbird_sdk::Slot;
+use ivycord_sdk::Slot;
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(ivycord_sdk::Settings)]
 struct Options {
    #[setting(
       key = "includeMuted",
@@ -157,7 +157,7 @@ async fn read_all() -> Result<(), String> {
 
 struct ReadAll;
 
-#[sunbird_sdk::plugin(
+#[ivycord_sdk::plugin(
    platform: "desktop",
    grants: [discord_write, gateway],
    settings: Options,

@@ -74,7 +74,7 @@ enum Build {
    Dev,
 }
 
-/// What `sunbird_sdk::plugin!` wrote, as `web/tools/bundle-plugins.ts` lists
+/// What `ivycord_sdk::plugin!` wrote, as `web/tools/bundle-plugins.ts` lists
 /// it.
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -141,7 +141,7 @@ fn pack(plugins: &[PathBuf], out: &Path, build: Build) -> misstep::Result<Vec<Pa
       cargo
          .env(
             "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS",
-            "-Cpanic=abort --cfg sunbird_dev",
+            "-Cpanic=abort --cfg ivycord_dev",
          )
          .env("CARGO_PROFILE_RELEASE_STRIP", "false");
    }
@@ -226,7 +226,7 @@ fn finish(name: &str, target: &Path, out: &Path, build: Build) -> misstep::Resul
    }
    let module = std::fs::read(&optimized).with_context(|| optimized.display().to_string())?;
    let listed = manifest(&module)
-      .context("the module has no sunbird:manifest section, call sunbird_sdk::plugin!")?
+      .context("the module has no sunbird:manifest section, call ivycord_sdk::plugin!")?
       .context("sunbird:manifest needs description, version and author")?;
    let component = wit_component::ComponentEncoder::default()
       .module(&module)
