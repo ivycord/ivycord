@@ -45,6 +45,14 @@ use crate::{
    },
 };
 
+/// A Discord build and the `web/discord.json` `distros` key of the client
+/// running it, `linux-aarch64`.
+#[derive(Clone, Debug)]
+pub struct DiscordBuild {
+   pub build:  String,
+   pub distro: &'static str,
+}
+
 /// Where a wasm plugin's button goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -301,6 +309,60 @@ pub struct ShortcutSpec {
    pub ctrl:  bool,
    pub shift: bool,
    pub alt:   bool,
+}
+
+impl ShortcutSpec {
+   /// How the keys read on a settings page and as a shortcut setting saves
+   /// them, like `Ctrl+Shift+T`.
+   #[must_use]
+   pub fn label(&self) -> String {
+      let mac = cfg!(target_os = "macos");
+      let mut parts = Vec::new();
+      if self.ctrl {
+         parts.push(if mac { "Cmd" } else { "Ctrl" }.to_owned());
+      }
+      if self.alt {
+         parts.push(if mac { "Option" } else { "Alt" }.to_owned());
+      }
+      if self.shift {
+         parts.push("Shift".to_owned());
+      }
+      let mut chars = self.key.chars();
+      parts.push(
+         chars
+            .next()
+            .map_or_else(String::new, |first| first.to_uppercase().chain(chars).collect()),
+      );
+      parts.join("+")
+   }
+
+   /// Reads a [`Self::label`] back in any case, `None` without one key or
+   /// without Ctrl or Alt.
+   #[must_use]
+   pub fn parse(text: &str) -> Option<Self> {
+      let (mut ctrl, mut shift, mut alt, mut key) = (false, false, false, None);
+      for part in text.split('+') {
+         match part.trim().to_ascii_lowercase().as_str() {
+            "ctrl" | "cmd" => ctrl = true,
+            "alt" | "option" => alt = true,
+            "shift" => shift = true,
+            "" => return None,
+            other => {
+               if key.replace(other.to_owned()).is_some() {
+                  return None;
+               }
+            },
+         }
+      }
+      (ctrl || alt).then(|| {
+         Some(Self {
+            key: key?.into(),
+            ctrl,
+            shift,
+            alt,
+         })
+      })?
+   }
 }
 
 /// A wasm plugin's profile tab, as platforms see it.
@@ -828,7 +890,7 @@ pub trait Platform: Sync {
 
    /// The Discord build this runs in, as `web/discord.json` and the site's
    /// `discord_loaders` name it, when the platform reads one.
-   fn discord_build(&self) -> Option<String> {
+   fn discord_build(&self) -> Option<DiscordBuild> {
       None
    }
 
@@ -1100,4 +1162,29 @@ pub trait Platform: Sync {
    /// Forgets what `decorator` drew for item `id`, or for every item, and
    /// asks it again.
    fn redecorate(&self, _decorator: &WasmDecorator, _id: Option<u64>) {}
+}
+
+#[cfg(test)]
+mod tests {
+   use super::ShortcutSpec;
+
+   #[test]
+   fn a_shortcut_reads_back_what_its_label_says() {
+      let spec = ShortcutSpec {
+         key:   "t".into(),
+         ctrl:  true,
+         shift: true,
+         alt:   false,
+      };
+      let label = spec.label();
+      assert!(label.ends_with("+Shift+T"), "{label}");
+      assert_eq!(ShortcutSpec::parse(&label), Some(spec));
+      assert_eq!(
+         ShortcutSpec::parse("alt + PageDown").map(|spec| spec.key),
+         Some("pagedown".into())
+      );
+      for refused in ["", "T", "Shift+T", "Ctrl+", "Ctrl+A+B", "Ctrl++"] {
+         assert_eq!(ShortcutSpec::parse(refused), None, "{refused}");
+      }
+   }
 }

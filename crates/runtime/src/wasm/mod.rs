@@ -194,6 +194,8 @@ pub struct Guest {
    table:    ResourceTable,
    /// What each held switch holds, by setting key.
    holds:    BTreeMap<String, imports::Held>,
+   /// The shortcuts the platform listens for, by setting key.
+   keys:     BTreeMap<String, imports::KeyHold>,
    gif_handler:   bool,
    voice_handler: bool,
    blocking: bool,
@@ -213,6 +215,7 @@ pub struct Shared {
    name:        String,
    permissions: Arc<Permissions>,
    specs:       Mutex<Vec<bindings::sunbird::plugin::settings::Spec>>,
+   shortcuts:   Mutex<Vec<bindings::sunbird::plugin::settings::Shortcut>>,
    chosen:      Mutex<BTreeMap<String, Chosen>>,
    storage:     PathBuf,
    io:          Mutex<Io>,
@@ -778,6 +781,7 @@ impl Host {
             name:        name.to_owned(),
             permissions: Arc::new(permissions),
             specs:       Mutex::new(Vec::new()),
+            shortcuts:   Mutex::new(Vec::new()),
             chosen:      Mutex::new(chosen),
             stored:      imports::stored(&storage),
             storage,
@@ -817,6 +821,7 @@ impl Host {
          session:  Arc::downgrade(&session),
          table:    ResourceTable::new(),
          holds:    BTreeMap::new(),
+         keys:     BTreeMap::new(),
          gif_handler:   false,
          voice_handler: false,
          blocking: false,
@@ -1302,6 +1307,12 @@ impl Plugin {
 
    fn info(&self) -> PluginInfo {
       let specs = lock(&self.shared.specs).clone();
+      // Phones have no keyboard shortcuts to change.
+      let shortcuts = if cfg!(any(target_os = "android", target_os = "ios")) {
+         Vec::new()
+      } else {
+         lock(&self.shared.shortcuts).clone()
+      };
       let chosen = lock(&self.shared.chosen).clone();
       let state = match &*lock(&self.state) {
          Lifecycle::Unsupported { requested } => PluginState::Unsupported { requested: *requested },
@@ -1317,6 +1328,11 @@ impl Plugin {
          settings: specs
             .iter()
             .map(|spec| imports::setting_of(spec, chosen.get(&spec.key)))
+            .chain(
+               shortcuts
+                  .iter()
+                  .map(|spec| imports::shortcut_setting(spec, chosen.get(&spec.key))),
+            )
             .collect::<Vec<Setting>>(),
          permissions: self.shared.permissions.declared(),
       }

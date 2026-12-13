@@ -808,16 +808,24 @@ unsafe fn finish(
             },
          }
          if installed.poll.is_some() {
-            // SAFETY: the body is the original or the one a hook just put in
-            // its place.
-            let sent = unsafe { fields(req, installed.request) };
-            watched = watch_logged(
-               &sent.method,
-               &sent.url,
-               &sent.headers,
-               sent.body,
-               watch_response(&sent.method, &sent.url),
-            );
+            watched = if phoenix_runtime::remote::listening() {
+               // SAFETY: the body is the original or the one a hook just put
+               // in its place.
+               let sent = unsafe { fields(req, installed.request) };
+               watch_logged(
+                  &sent.method,
+                  &sent.url,
+                  &sent.headers,
+                  sent.body,
+                  watch_response(&sent.method, &sent.url),
+               )
+            } else {
+               // With no network log nothing reads the headers or the body,
+               // so they are not copied out.
+               // SAFETY: reading live fields of `req`.
+               let (method, url) = unsafe { (read_method(req_ref.method), read_str(req_ref.url)) };
+               watch_response(&method, url.unwrap_or_default())
+            };
          }
       }))
       .is_err()
@@ -1063,10 +1071,11 @@ unsafe fn buffered_poll_detour(future: *mut c_void, cx: *mut c_void) -> Buffered
             unsafe { slice::from_raw_parts(result.body.ptr, result.body.len) }.to_vec()
          };
          let orig_len = old_body.len();
-         // SAFETY: an `Ok` buffered result opens with the response's
-         // `http::HeaderMap`, the request's type and size.
-         let received = unsafe { read_headers(&*result.headers.as_ptr().cast::<RawHeaderMap>()) };
-         log_response_headers(&in_flight, &received);
+         log_response_headers(&in_flight, || {
+            // SAFETY: an `Ok` buffered result opens with the response's
+            // `http::HeaderMap`, the request's type and size.
+            unsafe { read_headers(&*result.headers.as_ptr().cast::<RawHeaderMap>()) }
+         });
          let (new_status, new_body) =
             run_response_hooks(in_flight, i32::from(result.status), old_body);
          if let Ok(status) = u16::try_from(new_status) {

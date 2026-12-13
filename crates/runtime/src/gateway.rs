@@ -831,6 +831,18 @@ unsafe extern "C" fn detour_with_fallback(
    unsafe { run_detour(store, event, ctx, fallback) }
 }
 
+/// Records gateway event `name` in the debug event log while the shell
+/// listens.
+fn trace(name: &str, data: Option<&str>) {
+   if crate::remote::listening() {
+      crate::remote::record(&crate::remote::Trace::Gateway {
+         event: name,
+         bytes: data.map_or(0, str::len),
+         about: data.map_or_else(crate::remote::About::default, crate::remote::About::of),
+      });
+   }
+}
+
 unsafe fn run_detour(
    store: *mut c_void,
    event: *const GatewayEvent,
@@ -891,12 +903,7 @@ unsafe fn run_detour(
       },
       Arrival::Other => {},
    }
-   if crate::remote::enabled() {
-      crate::remote::record(&crate::remote::Trace::Gateway {
-         event: name,
-         bytes: data().map_or(0, str::len),
-      });
-   }
+   trace(name, data());
    match (name, data()) {
       ("READY_SUPPLEMENTAL", Some(json)) => crate::presence::ready_supplemental(json),
       ("PRESENCE_UPDATE", Some(json)) => crate::presence::presence_update(json),

@@ -953,8 +953,29 @@ fn handler_from(
                   Some((ins.memory_base(), at))
                })?
          };
-         let (base, handler) = memory(call)?;
          let (tested_base, slot) = memory(tested)?;
+         let code = ix.image.read(call.at, usize::from(call.len))?;
+         let ip = u64::try_from(call.at).ok()?;
+         let call_ins =
+            iced_x86::Decoder::with_ip(64, code, ip, iced_x86::DecoderOptions::NONE).decode();
+         // Windows calls it through the CFG dispatch slot with the handler in
+         // `rax`.
+         if call_ins.is_ip_rel_memory_operand()
+            && ix.image.guard_dispatch == usize::try_from(call_ins.ip_rel_memory_address()).ok()
+         {
+            return before.iter().rev().take(10).find_map(|step| {
+               match step.op {
+                  Op::Load {
+                     reg: 0,
+                     base,
+                     offset,
+                     size: 8,
+                  } if base == frame => offset.checked_sub(slot),
+                  _ => None,
+               }
+            });
+         }
+         let (base, handler) = memory(call)?;
          (base == tested_base).then(|| handler.checked_sub(slot))?
       },
       Native::Arm64(Insn::Blr { rn }) => {

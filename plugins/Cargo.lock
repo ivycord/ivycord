@@ -339,6 +339,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "message-tags"
+version = "0.1.0"
+dependencies = [
+ "ivycord-sdk",
+]
+
+[[package]]
 name = "more-quick-reactions"
 version = "0.1.0"
 dependencies = [

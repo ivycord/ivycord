@@ -753,18 +753,24 @@ fn x86_op(image: &Image<'_>, instruction: &Instruction, pushed: Option<u64>) -> 
       .is_ip_rel_memory_operand()
       .then(|| addr(instruction.ip_rel_memory_address()))
       .flatten();
+   // A call through the CFG dispatch slot goes to `rax`. A file's slot holds
+   // a `jmp rax` in the image, a process with CFG on points it into ntdll.
+   let callee = || {
+      rip_target
+         .filter(|&slot| image.guard_dispatch != Some(slot))
+         .and_then(|slot| image.read_usize(slot))
+   };
    let branch = addr(instruction.near_branch_target()).filter(|&target| target != 0);
    match (instruction.flow_control(), instruction.mnemonic()) {
       (FlowControl::Call | FlowControl::IndirectCall, _) => {
          branch
-            .or_else(|| rip_target.and_then(|slot| image.read_usize(slot)))
+            .or_else(callee)
             .filter(|&callee| image.is_code(callee))
             .map_or(Op::Other, Op::Call)
       },
       (FlowControl::UnconditionalBranch, _) => branch.map_or(Op::Other, Op::Jump),
       (FlowControl::IndirectBranch, _) => {
-         rip_target
-            .and_then(|slot| image.read_usize(slot))
+         callee()
             .filter(|&callee| image.is_code(callee))
             .map_or(Op::Other, Op::Jump)
       },

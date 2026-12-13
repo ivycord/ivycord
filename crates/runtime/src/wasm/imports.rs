@@ -476,6 +476,58 @@ pub fn setting_of(spec: &settings::Spec, chosen: Option<&Chosen>) -> Setting {
    }
 }
 
+/// The keys shortcut `spec` listens for: the user's, or its default when
+/// they picked none or what they saved no longer reads.
+#[must_use]
+pub fn keys_of(spec: &settings::Shortcut, chosen: Option<&Chosen>) -> ShortcutSpec {
+   match chosen {
+      Some(Chosen::Text(text)) => ShortcutSpec::parse(text),
+      _ => None,
+   }
+   .unwrap_or_else(|| {
+      ShortcutSpec {
+         key:   spec.default.key.to_ascii_lowercase().into(),
+         ctrl:  spec.default.ctrl,
+         shift: spec.default.shift,
+         alt:   spec.default.alt,
+      }
+   })
+}
+
+/// The shortcut as the platform's settings page shows it.
+#[must_use]
+pub fn shortcut_setting(spec: &settings::Shortcut, chosen: Option<&Chosen>) -> Setting {
+   Setting {
+      key:         spec.key.clone(),
+      title:       spec.title.clone(),
+      description: spec.description.clone(),
+      control:     Control::Shortcut {
+         keys:    keys_of(spec, chosen).label(),
+         default: keys_of(spec, None).label(),
+      },
+      multiline:   false,
+   }
+}
+
+/// The plugin and setting key of each shortcut [`KeyHold`] has the platform
+/// listen for, by its id.
+static SETTING_KEYS: Mutex<BTreeMap<u64, (String, String)>> = Mutex::new(BTreeMap::new());
+
+/// A shortcut the platform listens for, let go when dropped.
+pub struct KeyHold {
+   id:   u64,
+   keys: ShortcutSpec,
+}
+
+impl Drop for KeyHold {
+   fn drop(&mut self) {
+      lock(&SETTING_KEYS).remove(&self.id);
+      if let Some(platform) = crate::platform() {
+         platform.remove_shortcut(self.id);
+      }
+   }
+}
+
 impl settings::Host for Guest {
    fn request_restart(&mut self) {
       crate::request_restart(&self.plugin.name);
@@ -489,6 +541,12 @@ impl settings::Host for Guest {
       *lock(&self.plugin.specs) = specs;
       self.plugin.redact_secrets();
       self.sync_holds();
+      crate::refresh_settings();
+   }
+
+   fn define_shortcuts(&mut self, shortcuts: Vec<settings::Shortcut>) {
+      *lock(&self.plugin.shortcuts) = shortcuts;
+      self.sync_keys();
       crate::refresh_settings();
    }
 
@@ -506,7 +564,10 @@ impl settings::Host for Guest {
          Control::Text(text) | Control::Secret(text) => settings::Value::Text(text),
          Control::Select { chosen, .. } => settings::Value::Text(chosen),
          Control::Number(number) => settings::Value::Number(number),
-         Control::Multi { .. } | Control::Button | Control::Notice { .. } => settings::Value::None,
+         Control::Multi { .. }
+         | Control::Button
+         | Control::Notice { .. }
+         | Control::Shortcut { .. } => settings::Value::None,
       }
    }
 }
@@ -1940,6 +2001,46 @@ impl Guest {
             Err(err) => log::warn!("[{}] {key} holds nothing: {err:?}", self.plugin.name),
          }
       }
+      self.sync_keys();
+   }
+
+   /// Has the platform listen for each shortcut's current keys, moving the
+   /// ones the user changed.
+   fn sync_keys(&mut self) {
+      let wanted = {
+         let chosen = lock(&self.plugin.chosen);
+         lock(&self.plugin.shortcuts)
+            .iter()
+            .map(|spec| (spec.key.clone(), keys_of(spec, chosen.get(&spec.key))))
+            .collect::<BTreeMap<_, _>>()
+      };
+      self
+         .keys
+         .retain(|key, held| wanted.get(key) == Some(&held.keys));
+      let Some(platform) = crate::platform() else {
+         return;
+      };
+      for (key, keys) in wanted {
+         if self.keys.contains_key(&key) {
+            continue;
+         }
+         if keys.key.is_empty() || !(keys.ctrl || keys.alt) {
+            log::warn!(
+               "[{}] shortcut {key} needs a key held with Ctrl or Alt",
+               self.plugin.name
+            );
+            continue;
+         }
+         let id = next_id();
+         match platform.add_shortcut(id, keys.clone()) {
+            Ok(()) => {
+               lock(&SETTING_KEYS).insert(id, (self.plugin.name.clone(), key.clone()));
+               self.keys.insert(key, KeyHold { id, keys });
+            },
+            Err(UiRefusal::NotOnThisPlatform) => {},
+            Err(err) => log::warn!("[{}] shortcut {key}: {err:?}", self.plugin.name),
+         }
+      }
    }
 
    fn held(&mut self, holding: Holding) -> Result<Resource<Held>, ui::UiError> {
@@ -2756,7 +2857,11 @@ pub(crate) fn place_here() -> Place {
 
 /// Sends a press to the plugin that mounted the button with platform id `id`.
 pub fn pressed(id: u64) {
-   send_mounted(id, None, UiEvent::Press);
+   let setting = lock(&SETTING_KEYS).get(&id).cloned();
+   match setting {
+      Some((plugin, key)) => crate::press(&plugin, &key),
+      None => send_mounted(id, None, UiEvent::Press),
+   }
 }
 
 /// The slots `plugin` has a button in.

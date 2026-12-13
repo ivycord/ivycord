@@ -36,6 +36,16 @@ let
     }
   );
 
+  # gnome-keyring 50.0 registers a caller from an idle callback and aborts on a secrets call that
+  # reaches it first, which Discord's first read did in 1 run of about 50.
+  keyring = pkgs.gnome-keyring.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      sed -i '/^gkd_secret_service_get_pkcs11_session/,$ s/^\tclient = g_hash_table_lookup (self->clients, caller);/\tgkd_secret_service_ensure_client (self, caller);\n&/' \
+        daemon/dbus/gkd-secret-service.c
+      grep -c 'gkd_secret_service_ensure_client (self, caller);' daemon/dbus/gkd-secret-service.c | grep -qx 4
+    '';
+  });
+
   session = {
     XDG_RUNTIME_DIR = "/run/user/1000";
     DBUS_SESSION_BUS_ADDRESS = "unix:path=/run/user/1000/bus";
@@ -104,7 +114,7 @@ pkgs.testers.runNixOSTest {
     # second one left the tokens locked on a busy builder, and Discord then came up signed out.
     machine.succeed(
         "${as} systemd-run --user --unit=keyring ${pkgs.runtimeShell} -c"
-        " 'printf check | ${pkgs.gnome-keyring}/bin/gnome-keyring-daemon --replace --foreground --unlock --components=secrets'"
+        " 'printf check | ${keyring}/bin/gnome-keyring-daemon --replace --foreground --unlock --components=secrets'"
     )
     machine.wait_until_succeeds("${as} busctl --user status org.freedesktop.secrets", timeout=60)
     for service in ["com.discord.libdiscord.storage", "com.discord.libdiscord.storage.integrated"]:

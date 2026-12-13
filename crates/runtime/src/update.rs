@@ -363,6 +363,9 @@ pub struct DiscordLoader {
    pub release: String,
    /// Its loader version, what [`VERSION`] reads in it.
    pub version: String,
+   /// Its loader's CRC-32 for each `distros` key it serves. A platform
+   /// missing here still pins the build, so its newest loader runs on it.
+   pub crcs:    BTreeMap<String, u32>,
 }
 
 impl Site {
@@ -674,7 +677,13 @@ fn query() -> Result<Option<Update>, String> {
    let site = Site::fetch()?;
    let kept = crate::platform()
       .and_then(<dyn crate::Platform>::discord_build)
-      .and_then(|build| site.discord_loaders.get(&build).cloned());
+      .and_then(|running| {
+         site
+            .discord_loaders
+            .get(&running.build)
+            .filter(|loader| loader.crcs.contains_key(running.distro))
+            .cloned()
+      });
    // On a Discord build the site's newest loader no longer runs on, the
    // launcher keeps the loader it lists for it, and the site's plugins are
    // the newest loader's.
@@ -1465,6 +1474,7 @@ mod tests {
          Some(&DiscordLoader {
             release: "v0.7.1".to_owned(),
             version: "2026.12.06.1934-bb475f2".to_owned(),
+            crcs:    BTreeMap::from([("linux-x86_64".to_owned(), 159_649_505)]),
          })
       );
       assert_eq!(site.discord_loaders.get("2.0.100825"), None);

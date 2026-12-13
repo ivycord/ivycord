@@ -7,6 +7,8 @@
   # The commit's `lastModified`, `lastModifiedDate` and `rev`.
   commit,
   prerelease,
+  # Leaves out the Apple loaders, which need the Mac builders' Xcode.
+  local ? false,
 }:
 
 let
@@ -106,31 +108,52 @@ let
 
   # Linked against glibc 2.35, Ubuntu 22.04's, so the loader starts anywhere Discord's AppImage does.
   linux =
-    system:
+    arch:
     let
-      linuxPkgs = pkgsFor.${system};
-      arch = linuxPkgs.stdenv.hostPlatform.parsed.cpu.name;
-      craneLib = (crane.mkLib linuxPkgs).overrideToolchain (
-        with fenix.${system};
-        combine [
-          stable.cargo
-          stable.rustc
-        ]
+      native = arch == "x86_64";
+      craneLib = (crane.mkLib pkgs).overrideToolchain (
+        with fenix.x86_64-linux;
+        combine (
+          [
+            stable.cargo
+            stable.rustc
+          ]
+          ++ lib.optional (!native) targets."${arch}-unknown-linux-gnu".stable.rust-std
+        )
       );
       target = "${arch}-unknown-linux-gnu.2.35";
+      # sunhook-sys compiles with `clang` by name, whose wrapper adds x86-64 glibc headers, so a
+      # cross build takes zig's for the target. Its strlcpy is declared from glibc 2.38 on.
+      clang =
+        if native then
+          pkgs.llvmPackages.clang
+        else
+          pkgs.writeShellScriptBin "clang" ''
+            case " $* " in
+              *" --target=${arch}-unknown-linux-gnu "*) ;;
+              *) exec ${lib.getExe pkgs.llvmPackages.clang} "$@" ;;
+            esac
+            args=()
+            for arg; do
+              case $arg in
+                --target=*) ;;
+                *) args+=("$arg") ;;
+              esac
+            done
+            exec ${lib.getExe pkgs.zig} cc -target ${arch}-linux-gnu.2.38 "''${args[@]}"
+          '';
     in
     release craneLib
       {
         inherit (cargo.common) src version;
-        # An arm64 agent cannot build an x86-64 vendor tree that a new Cargo.lock left uncached.
         cargoVendorDir = cargo.vendor craneLib;
         pname = "ivycord-linux-${arch}";
         strictDeps = true;
         # sunhook-sys compiles with `clang` by name, and zig links.
         nativeBuildInputs = [
-          linuxPkgs.cargo-zigbuild
-          linuxPkgs.zig
-          linuxPkgs.llvmPackages.clang
+          pkgs.cargo-zigbuild
+          pkgs.zig
+          clang
         ];
         cargoExtraArgs = "--locked --target ${target} -p phoenix-loader";
         # cargo rejects zigbuild's glibc suffix.
@@ -153,15 +176,19 @@ let
       sign = true;
     };
 
-  parts = android // {
-    windows-x86_64 = windows "x86_64";
-    windows-aarch64 = windows "aarch64";
-    linux-x86_64 = linux "x86_64-linux";
-    linux-aarch64 = linux "aarch64-linux";
-    macos-arm64 = appleLoader "macos-arm64";
-    macos-x86_64 = appleLoader "macos-x86_64";
-    ios = appleLoader "ios";
-  };
+  parts =
+    android
+    // {
+      windows-x86_64 = windows "x86_64";
+      windows-aarch64 = windows "aarch64";
+      linux-x86_64 = linux "x86_64";
+      linux-aarch64 = linux "aarch64";
+    }
+    // lib.optionalAttrs (!local) {
+      macos-arm64 = appleLoader "macos-arm64";
+      macos-x86_64 = appleLoader "macos-x86_64";
+      ios = appleLoader "ios";
+    };
 
   # Loaders up to 0.6.0 fetch these names, and get 0.5.1's stepping stone to the current loader.
   steppingStone =
@@ -187,9 +214,11 @@ let
     ${lib.concatMapStrings (part: "cp ${part}/* $out/\n") (
       lib.attrValues (lib.filterAttrs (name: _: !lib.hasPrefix "macos" name && name != "ios") parts)
     )}
-    cp ${parts.macos-arm64}/lib/libphoenix.dylib $out/libphoenix-macos-arm64.dylib
-    cp ${parts.macos-x86_64}/lib/libphoenix.dylib $out/libphoenix-macos-x86_64.dylib
-    cp ${parts.ios}/lib/libphoenix.dylib $out/libphoenix-ios.dylib
+    ${lib.optionalString (!local) ''
+      cp ${parts.macos-arm64}/lib/libphoenix.dylib $out/libphoenix-macos-arm64.dylib
+      cp ${parts.macos-x86_64}/lib/libphoenix.dylib $out/libphoenix-macos-x86_64.dylib
+      cp ${parts.ios}/lib/libphoenix.dylib $out/libphoenix-ios.dylib
+    ''}
     cp ${steppingStone "arm64" "sha256-TxA8qdo2Pi9UBBC5XmIkVXLMLfEqH4GBrVcTxf/c8Ck="} $out/libphoenix-arm64.so
     cp ${steppingStone "armv7" "sha256-zF87o8oHdmEAGUA32FpBUT0opbu7eVZHQxnFOYh6fZg="} $out/libphoenix-armv7.so
     ${lib.optionalString prerelease ''

@@ -50,15 +50,15 @@ const discordLoaders = (): Record<string, DiscordLoader> => {
     distros?: Record<string, { version: string; previous?: { version: string } }>;
     loaders?: Record<string, { release: string; sha256: string }>;
   } = JSON.parse(readFileSync(`${web}discord.json`, 'utf8'));
-  const tested = new Set([
-    ...Object.values(builds.desktop ?? {}),
-    ...Object.values(builds.distros ?? {}).flatMap((pin) => [pin.version, pin.previous?.version ?? []].flat()),
-  ]);
+  // A platform still pinned to a mapped build runs this release's loader on it, so its loader stays out.
+  const tested = (platform: string, build: string) => {
+    const pin = builds.distros?.[platform];
+    return pin?.version === build || pin?.previous?.version === build;
+  };
   const map: Record<string, DiscordLoader> = {};
   for (const [build, { release }] of Object.entries(builds.loaders ?? {})) {
     if (!/^\d+(\.\d+)+$/.test(build)) throw new Error(`discord.json loaders: ${build} is not a dotted build`);
     if (!/^v\d+\.\d+\.\d+$/.test(release)) throw new Error(`discord.json loaders: ${release} is not a release tag`);
-    if (tested.has(build)) throw new Error(`discord.json loaders: ${build} is pinned, so this release runs on it`);
     const dir = `${web}loaders/${release}/`;
     if (!existsSync(`${dir}version.json`)) throw new Error(`no ${dir}version.json, run scripts/old-loaders.sh first`);
     const site: { loader: string; loader_crcs?: Record<string, number> } = JSON.parse(
@@ -67,12 +67,14 @@ const discordLoaders = (): Record<string, DiscordLoader> => {
     const crcs: Record<string, number> = {};
     for (const name of readdirSync(dir).sort()) {
       const platform = name.match(/^(?:lib)?phoenix-((?:linux|macos|windows)-[\w]+)\.(?:so|dylib|dll)$/)?.[1];
-      if (platform === undefined) continue;
+      if (platform === undefined || tested(platform, build)) continue;
       const crc = crc32(readFileSync(`${dir}${name}`));
       if (site.loader_crcs?.[name] !== crc) throw new Error(`${dir}${name} is not the loader ${release} shipped`);
       crcs[platform] = crc;
     }
-    if (Object.keys(crcs).length === 0) throw new Error(`${dir} has no desktop loaders`);
+    if (Object.keys(crcs).length === 0) {
+      throw new Error(`discord.json loaders: ${build} is pinned everywhere ${release} has a loader, so this release runs on it`);
+    }
     map[build] = { release, version: site.loader, crcs };
   }
   return map;

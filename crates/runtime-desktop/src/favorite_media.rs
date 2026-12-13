@@ -315,10 +315,10 @@ fn install_poster(image: &Image<'static>, found: &FavoriteMedia) {
 
 pub fn ready() -> bool {
    ORIGINAL.get().is_some()
-      && ANIMATED.get().is_some()
+      && (ANIMATED.get().is_some() || EXTENSION.get().is_some())
       && ACCESSORY.get().is_some()
       && RENDER.get().is_some()
-      && CLICK.get().is_some()
+      && (CLICK.get().is_some() || CLICK_POINTER.get().is_some())
 }
 
 pub fn enable(on: bool) {

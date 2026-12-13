@@ -139,6 +139,7 @@ use phoenix_runtime::{
    ButtonStyle,
    ChoiceSpec,
    Decoration,
+   DiscordBuild,
    Error,
    Here,
    Holding,
@@ -1502,8 +1503,11 @@ impl Platform for Desktop {
       managed::loader().updates()
    }
 
-   fn discord_build(&self) -> Option<String> {
-      discord_version::installed()
+   fn discord_build(&self) -> Option<DiscordBuild> {
+      discord_version::installed().map(|build| DiscordBuild {
+         build,
+         distro: discord_pins::KEY,
+      })
    }
 
    fn update_loader(

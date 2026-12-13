@@ -590,7 +590,7 @@ pub fn watch_response(method: &str, url: &str) -> Option<InFlight> {
 
 /// Logs one of Discord's own requests in the debug shell's network log.
 ///
-/// While the shell is on, logs the headers and body it goes out with (the
+/// While the shell listens, logs the headers and body it goes out with (the
 /// credential headers masked) and ties it to `watched`, or a watch with no
 /// hooks, so its response is logged too.
 #[must_use]
@@ -621,10 +621,11 @@ pub fn watch_logged(
    Some(in_flight)
 }
 
-/// Logs the response headers of a request [`watch_logged`] logged.
-pub fn log_response_headers(in_flight: &InFlight, headers: &[(String, String)]) {
+/// Logs the response headers of a request [`watch_logged`] logged, which
+/// `read` copies out of the response only then.
+pub fn log_response_headers(in_flight: &InFlight, read: impl FnOnce() -> Vec<(String, String)>) {
    if let Some(id) = in_flight.logged {
-      crate::traffic::response_headers(id, headers);
+      crate::traffic::response_headers(id, &read());
    }
 }
 

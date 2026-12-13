@@ -247,6 +247,17 @@ pub enum ModalSection {
       toggle:      OnPress,
       options:     Vec<(String, bool, OnPress)>,
    },
+   /// A keyboard shortcut drawn like Discord's keybind field: `keys` in a box
+   /// with Edit Keybind, or Stop Recording and a red box while `recording`,
+   /// and Reset when `on_reset` is set.
+   Keybind {
+      label:       String,
+      description: Option<String>,
+      keys:        String,
+      recording:   bool,
+      on_edit:     OnPress,
+      on_reset:    Option<OnPress>,
+   },
 }
 
 /// Specification for a native GPUI plugin page (`phoenix.ui.openPage`).
@@ -943,7 +954,6 @@ impl Drop for ActiveGuard {
    }
 }
 
-#[cfg(any(x86_desktop, target_os = "macos"))]
 pub fn is_open() -> bool {
    MODAL_OPEN.load(Ordering::Acquire)
 }
@@ -3536,6 +3546,24 @@ fn build_page_body(
             };
             body = gpui::push_div(body, select.push(block));
          },
+         ModalSection::Keybind {
+            label,
+            description,
+            keys,
+            recording,
+            on_edit,
+            on_reset,
+         } => {
+            let block = titled_block(6.0, Some(label), description.as_deref())?;
+            let keybind = Keybind {
+               id: sec_idx,
+               keys,
+               recording: *recording,
+               on_edit,
+               on_reset: on_reset.as_ref(),
+            };
+            body = gpui::push_div(body, gpui::push_div(block, keybind.build()?));
+         },
          ModalSection::Field {
             id,
             label,
@@ -3573,6 +3601,73 @@ fn build_page_body(
       }
    }
    Some(body)
+}
+
+/// A [`ModalSection::Keybind`]'s box.
+struct Keybind<'a> {
+   id:        usize,
+   keys:      &'a str,
+   recording: bool,
+   on_edit:   &'a OnPress,
+   on_reset:  Option<&'a OnPress>,
+}
+
+impl Keybind<'_> {
+   fn build(&self) -> Option<RawDiv> {
+      let pal = crate::mana_theme::ivycord_palette();
+      let mut field = gpui::h_row(8.0, true)?;
+      gpui::style_div(&mut field, |s| {
+         s.length(s.at.size[0], W_FULL);
+         s.lengths(&s.at.padding, gpui_px(6.0));
+         s.length(s.at.padding[3], gpui_px(14.0));
+         s.lengths(&s.at.corner_radii, gpui_px(8.0));
+         s.lengths(&s.at.border_widths, gpui_px(1.0));
+         s.set(s.at.align_items, ALIGN_CENTER);
+         s.solid_background(crate::mana_theme::color_to_hsla(pal.bg_code, Some(0.55)));
+         let border = if self.recording {
+            crate::mana_theme::color_to_hsla(pal.danger, Some(0.9))
+         } else {
+            crate::mana_theme::color_to_hsla(pal.border, Some(0.4))
+         };
+         s.hsla(s.at.border_color, border);
+      });
+      let (shown, color) = if self.recording {
+         (
+            "Recording...".to_owned(),
+            Some(crate::mana_theme::color_to_argb(pal.danger)),
+         )
+      } else {
+         (self.keys.to_uppercase(), None)
+      };
+      if let Some(text) = plain_text_div(&shown, color, 14.0) {
+         field = gpui::push_div(field, text);
+      }
+      let mut buttons = gpui::h_row(8.0, false)?;
+      if let Some(on_reset) = self.on_reset {
+         buttons = push_modal_button(
+            buttons,
+            &format!("ivycord-keybind-{}-reset", self.id),
+            "Reset",
+            BtnVariant::Secondary,
+            BtnSize::Small,
+            ModalAction::PageButton(Arc::clone(on_reset)),
+         );
+      }
+      let (label, variant) = if self.recording {
+         ("Stop Recording", BtnVariant::Critical)
+      } else {
+         ("Edit Keybind", BtnVariant::Secondary)
+      };
+      buttons = push_modal_button(
+         buttons,
+         &format!("ivycord-keybind-{}-edit", self.id),
+         label,
+         variant,
+         BtnSize::Small,
+         ModalAction::PageButton(Arc::clone(self.on_edit)),
+      );
+      Some(gpui::push_div(field, buttons))
+   }
 }
 
 /// Discord's own single select where this build has one, else Ivycord's

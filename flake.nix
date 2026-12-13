@@ -37,7 +37,7 @@
             }
           ))
           {
-            x86_64-linux = nixpkgs.lib.genAttrs [ "site" "site-prerelease" ] (
+            x86_64-linux = nixpkgs.lib.genAttrs [ "site" "site-prerelease" "site-local" ] (
               name:
               let
                 pkgsFor = forAllSystems (
@@ -60,6 +60,7 @@
                   rev = self.rev or self.dirtyRev;
                 };
                 prerelease = name == "site-prerelease";
+                local = name == "site-local";
               }
             );
           };

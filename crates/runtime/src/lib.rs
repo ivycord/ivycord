@@ -81,6 +81,7 @@ pub use platform::{
    Decoration,
    DialogSize,
    DialogSpec,
+   DiscordBuild,
    Face,
    Gesture,
    Glyph,
@@ -419,6 +420,12 @@ pub enum Control {
    Notice {
       danger: bool,
    },
+   /// A keyboard shortcut, by the [`ShortcutSpec::label`] of its keys and of
+   /// its default's.
+   Shortcut {
+      keys:    String,
+      default: String,
+   },
 }
 
 impl Control {
@@ -446,7 +453,8 @@ impl Control {
          | Self::Secret(_)
          | Self::Number(_)
          | Self::Button
-         | Self::Notice { .. } => None,
+         | Self::Notice { .. }
+         | Self::Shortcut { .. } => None,
       }
    }
 }
