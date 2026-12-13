@@ -819,6 +819,12 @@ fn toolbar(b: &Builder, supported: bool) -> RawDiv {
          Action::ImportThemeUrl,
       ),
       (
+         "ivycord-theme-quick-css",
+         "Quick CSS",
+         BtnVariant::Secondary,
+         Action::EditQuickCss,
+      ),
+      (
          "ivycord-theme-folder",
          "Open Folder",
          BtnVariant::Secondary,

@@ -57,6 +57,7 @@ mod markup;
 mod page;
 mod plugin_page;
 mod plugins;
+mod quick_css;
 mod themes;
 
 use crate::sret_wrap;
@@ -674,6 +675,8 @@ enum Action {
    /// Opens a theme's `@param` settings.
    ThemeSettings(String),
    OpenThemesFolder,
+   /// Opens the Quick CSS pop-up.
+   EditQuickCss,
    OpenPluginsFolder,
    /// A native `Select`'s options, picked by index.
    Choose(Vec<Self>),
@@ -930,6 +933,7 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
          Action::EditTheme(file) => themes::edit(file),
          Action::ThemeSettings(file) => themes::open_settings(file),
          Action::OpenThemesFolder => themes::open_folder(),
+         Action::EditQuickCss => quick_css::open(),
          Action::OpenPluginsFolder => plugins::open_folder(),
          Action::InstallCatalog(name) => {
             std::thread::spawn(move || announce_install(&name, update::install_listed(&name)));
