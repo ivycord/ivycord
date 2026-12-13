@@ -24,7 +24,7 @@ interface host {
    use types.{platform, snowflake};
 
    running-on: func() -> platform;
-   ivycord-version: func() -> string;
+   sunbird-version: func() -> string;
    current-user: func() -> option<snowflake>;
    /// Milliseconds since the Unix epoch.
    now: func() -> u64;
